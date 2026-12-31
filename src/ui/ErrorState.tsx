@@ -1,4 +1,4 @@
-import { RotateCw } from "lucide-react";
+import { RotateCw } from "./svgIcons";
 import type { ReactNode } from "react";
 import StatusState from "./StatusState";
 import { statusActionClass } from "./statusActionClass";

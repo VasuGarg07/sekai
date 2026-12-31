@@ -1,18 +1,21 @@
+import { IconText } from "../../ui/IconText";
+import { Clock, Flame, Star, TrendingUp } from "../../ui/svgIcons";
 import { Link, useParams, useSearchParams } from "react-router";
 import AnimeResults from "../../components/AnimeResults";
 import { useAdvancedAnimeSearch } from "../../hooks/useAdvancedAnimeSearch";
 import { isAdultGenre } from "../../hooks/useGenres";
 import { usePageParam } from "../../hooks/usePageParam";
+import { usePageColor } from "../../hooks/usePageColor";
 import { useAdultMode } from "../../hooks/useUpdatePreferences";
 import { useAppSelector } from "../../store/reduxHooks";
 import StatusState from "../../ui/StatusState";
 import { statusActionClass } from "../../ui/statusActionClass";
 
 const SORTS = [
-    { key: "POPULARITY_DESC", label: "Popular" },
-    { key: "SCORE_DESC", label: "Top Rated" },
-    { key: "TRENDING_DESC", label: "Trending" },
-    { key: "START_DATE_DESC", label: "Newest" },
+    { key: "POPULARITY_DESC", label: "Popular", icon: Flame },
+    { key: "SCORE_DESC", label: "Top rated", icon: Star },
+    { key: "TRENDING_DESC", label: "Trending", icon: TrendingUp },
+    { key: "START_DATE_DESC", label: "Newest", icon: Clock },
 ];
 
 export default function GenrePage() {
@@ -52,29 +55,36 @@ function GenreResults({ genre }: { genre: string }) {
         page,
     });
 
+    const banner = data?.items.find(anime => anime.banner)?.banner;
+    usePageColor(data?.items[0]?.color);
+
     return (
         <>
-            <div className="px-4 md:px-6 pt-4 md:pt-6">
-                {/* Changing sort drops ?page so results start from page 1 */}
-                <nav aria-label="Sort" className="max-w-7xl mx-auto flex flex-wrap gap-2">
-                    {SORTS.map(s => (
-                        <Link
-                            key={s.key}
-                            to={`?sort=${s.key}`}
-                            replace
-                            aria-current={s.key === sort ? "true" : undefined}
-                            className={`px-3 py-1 rounded-full text-xs sm:text-sm transition-colors ${s.key === sort
-                                ? "bg-accent-500 text-white"
-                                : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-                                }`}
-                        >
-                            {s.label}
-                        </Link>
-                    ))}
-                </nav>
+            <div className="edge bleed-top relative grid min-h-57.5 items-end pt-20 md:min-h-85">
+                {banner && (
+                    <img
+                        src={banner}
+                        alt=""
+                        className="art-fade absolute inset-x-0 top-0 h-[130%] w-full object-cover opacity-75"
+                    />
+                )}
+                <h1 className="relative min-w-0 pb-[.06em] text-[clamp(2.75rem,12vw,12.5rem)] leading-[.95] font-black tracking-[-.05em] wrap-anywhere text-white [text-shadow:0_6px_50px_#000a]">
+                    {genre}
+                </h1>
             </div>
             <AnimeResults
-                title={<>{genre} <span className="text-zinc-400 font-medium">Anime</span></>}
+                tabsLabel="Sort"
+                tabs={SORTS.map(s => (
+                    <Link
+                        key={s.key}
+                        to={`?sort=${s.key}`}
+                        replace
+                        aria-current={s.key === sort ? "true" : undefined}
+                        className="tab flex items-center focus-visible:-outline-offset-3 max-md:min-h-11"
+                    >
+                        <IconText icon={s.icon}>{s.label}</IconText>
+                    </Link>
+                ))}
                 data={data}
                 isLoading={isLoading}
                 isUpdating={isPlaceholderData}

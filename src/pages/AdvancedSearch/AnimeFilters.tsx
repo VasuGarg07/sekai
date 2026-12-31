@@ -1,323 +1,171 @@
-import { useState, type FormEvent } from "react";
-import {
-    FORMATS,
-    STATUSES,
-    SEASONS,
-    COUNTRIES,
-    SORT_OPTIONS,
-} from "../../shared/constants";
+import { IconText } from "../../ui/IconText";
+import { ArrowUpDown, Calendar, EyeOff, Globe, Leaf, Radio, RotateCcw, SlidersHorizontal, Tags, Tv, type IconType } from "../../ui/svgIcons";
+import type { ReactNode } from "react";
+import { COUNTRIES, FORMATS, SEASONS, SORT_OPTIONS, STATUSES } from "../../shared/constants";
 import { useGenres } from "../../hooks/useGenres";
 import type { Filters } from "../../shared/interfaces";
-import {
-    Search as SearchIcon,
-    ListFilter,
-    Activity,
-    Tags,
-    Calendar,
-    Clock,
-    Globe,
-    ArrowUpDown,
-    Info,
-    ChevronDown,
-    ChevronUp,
-} from "lucide-react";
-import Tooltip from "../../ui/Tooltip";
+import { toggleValue } from "./filterParams";
 
-interface AnimeFiltersProps {
-    /** Filters currently applied (from the URL) */
-    applied: Filters;
-    /** Changes whenever `applied` changes, so the form can re-sync (e.g. after Back or a header search) */
-    appliedKey: string;
-    onApply: (filters: Filters) => void;
+interface Option {
+    key: string;
+    label: string;
 }
 
-const currentYear = new Date().getFullYear();
+interface AnimeFiltersProps {
+    id: string;
+    filters: Filters;
+    onChange: (changes: Partial<Filters>) => void;
+    onReset: () => void;
+}
 
-const yearOptions = Array.from(
-    { length: currentYear - 1980 + 1 },
-    (_, i) => 1980 + i
-).reverse();
+const FILTER_ICONS: Record<string, IconType> = {
+    "Sort by": ArrowUpDown, Genres: Tags, Type: Tv, "Airing status": Radio, Season: Leaf, Year: Calendar, Country: Globe,
+};
 
-export default function AnimeFilters({ applied, appliedKey, onApply }: AnimeFiltersProps) {
+const yearOptions = Array.from({ length: new Date().getFullYear() - 1979 }, (_, i) => {
+    const year = String(1980 + i);
+    return { key: year, label: year };
+}).reverse();
+
+const FilterGroup = ({ title, children }: { title: string; children: ReactNode }) => (
+    <fieldset className="min-w-0">
+        <legend className="pb-2 text-sm font-semibold text-[#b3b3b3]"><IconText icon={FILTER_ICONS[title]}>{title}</IconText></legend>
+        {children}
+    </fieldset>
+);
+
+interface FilterSelectProps {
+    title: string;
+    placeholder: string;
+    options: Option[];
+    value?: string | number;
+    onChange: (value: string | undefined) => void;
+}
+
+const FilterSelect = ({ title, placeholder, options, value, onChange }: FilterSelectProps) => (
+    <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-[#b3b3b3]">
+        <IconText icon={FILTER_ICONS[title]}>{title}</IconText>
+        <select className="field text-base font-normal" value={value ?? ""} onChange={e => onChange(e.target.value || undefined)}>
+            <option value="">{placeholder}</option>
+            {options.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select>
+    </label>
+);
+
+interface FilterPillsProps {
+    options: Option[];
+    selected?: string[];
+    onToggle: (key: string) => void;
+}
+
+const FilterPills = ({ options, selected, onToggle }: FilterPillsProps) => (
+    <div className="flex flex-wrap gap-2">
+        {options.map(({ key, label }) => (
+            <button
+                key={key}
+                type="button"
+                aria-pressed={!!selected?.includes(key)}
+                onClick={() => onToggle(key)}
+                className="pill max-md:min-h-11"
+            >
+                {label}
+            </button>
+        ))}
+    </div>
+);
+
+export default function AnimeFilters({ id, filters, onChange, onReset }: AnimeFiltersProps) {
     const { data: genres = [] } = useGenres();
-    // Form edits stay local until "Apply Filters"
-    const [filters, setFilters] = useState<Filters>(applied);
-    const [isExpanded, setIsExpanded] = useState(true);
 
-    // When the applied filters change from outside (Back/Forward, header search), show them in the form
-    const [syncedKey, setSyncedKey] = useState(appliedKey);
-    if (appliedKey !== syncedKey) {
-        setSyncedKey(appliedKey);
-        setFilters(applied);
-    }
+    const includeGenre = (genre: string) => onChange({
+        genreIn: toggleValue(filters.genreIn, genre),
+        genreNotIn: filters.genreNotIn?.filter(g => g !== genre),
+    });
 
-    const toggleFilter = (field: keyof Filters, value: string) => {
-        setFilters((prev) => {
-            const current = prev[field] ?? [];
-            if (!Array.isArray(current)) return { ...prev, [field]: [value] };
-            return current.includes(value)
-                ? { ...prev, [field]: current.filter((v) => v !== value) }
-                : { ...prev, [field]: [...current, value] };
-        });
-    };
-
-    const toggleGenre = (genre: string) => {
-        setFilters((prev) => {
-            const inIncluded = prev.genreIn?.includes(genre);
-            const inExcluded = prev.genreNotIn?.includes(genre);
-
-            if (inIncluded) {
-                return {
-                    ...prev,
-                    genreIn: prev.genreIn?.filter((g) => g !== genre),
-                    genreNotIn: [...(prev.genreNotIn ?? []), genre],
-                };
-            } else if (inExcluded) {
-                return {
-                    ...prev,
-                    genreNotIn: prev.genreNotIn?.filter((g) => g !== genre),
-                };
-            } else {
-                return {
-                    ...prev,
-                    genreIn: [...(prev.genreIn ?? []), genre],
-                };
-            }
-        });
-    };
-
-    const applyFilters = () => {
-        onApply(filters);
-    };
-
-    const resetFilters = () => {
-        setFilters({});
-        onApply({});
-    };
-
-    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        applyFilters();
-    };
+    const hideGenre = (genre: string) => onChange({
+        genreIn: filters.genreIn?.filter(g => g !== genre),
+        genreNotIn: toggleValue(filters.genreNotIn, genre),
+    });
 
     return (
-        <form onSubmit={handleSubmit} className="bg-zinc-800 rounded-lg shadow-md sm:rounded-xl">
-            {/* Header with Toggle — semantic button handles the toggle, not the div */}
-            <button
-                type="button"
-                className="w-full flex items-center justify-between p-4 sm:p-6 hover:bg-zinc-700/50 transition-colors rounded-t-lg sm:rounded-t-xl text-left"
-                onClick={() => setIsExpanded((v) => !v)}
-                aria-expanded={isExpanded}
-            >
-                <h2 className="text-base font-semibold text-white flex items-center gap-2 sm:text-lg">
-                    <ListFilter className="w-5 h-5 text-accent-400" />
-                    Filters
-                </h2>
-                {isExpanded
-                    ? <ChevronUp className="w-5 h-5 text-white" />
-                    : <ChevronDown className="w-5 h-5 text-white" />
-                }
-            </button>
+        <aside
+            id={id}
+            popover="auto"
+            aria-label="Filters"
+            className="glass fixed inset-x-0 top-auto bottom-0 hidden max-h-[86dvh] w-full content-start gap-4 overflow-y-auto overscroll-contain px-5 pt-5 text-white backdrop:bg-black/65 open:grid max-md:rounded-b-none max-md:bg-[#1c1c1c] max-md:bg-none max-md:transition-transform max-md:duration-300 max-md:starting:open:translate-y-full md:sticky md:inset-auto md:top-21 md:grid md:max-h-[calc(100dvh-6.5rem)] md:pb-5"
+        >
+            <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold"><IconText icon={SlidersHorizontal}>Filters</IconText></h2>
+                <button type="button" onClick={onReset} className="min-h-11 px-1 font-bold hover:underline"><IconText icon={RotateCcw}>Reset</IconText></button>
+            </div>
 
-            {isExpanded && (
-                <div className="p-4 pt-0 space-y-4 sm:p-6 sm:pt-0 sm:space-y-6">
-                    {/* Search */}
-                    <div>
-                        <label htmlFor="search-input" className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                            <SearchIcon className="w-4 h-4 text-accent-400" />
-                            Search
-                        </label>
-                        <input
-                            id="search-input"
-                            type="text"
-                            placeholder="Search by title..."
-                            className="bg-zinc-700 px-3 py-2 rounded-lg text-sm text-white w-full focus:outline-none focus:ring-2 focus:ring-accent-500"
-                            value={filters.search ?? ""}
-                            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                        />
-                    </div>
+            <FilterSelect
+                title="Sort by"
+                placeholder="Default"
+                options={SORT_OPTIONS}
+                value={filters.sort?.[0]}
+                onChange={sort => onChange({ sort: sort ? [sort] : undefined })}
+            />
 
-                    {/* Type & Status */}
-                    <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-                        <div>
-                            <h3 className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                                <ListFilter className="w-4 h-4 text-accent-400" />
-                                Type
-                            </h3>
-                            <div className="flex flex-wrap gap-2">
-                                {FORMATS.map(({ key, label }) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => toggleFilter("formatIn", key)}
-                                        aria-pressed={!!filters.formatIn?.includes(key)}
-                                        className={`px-2.5 py-1 rounded-full text-xs transition sm:px-3 sm:text-sm ${filters.formatIn?.includes(key)
-                                            ? "bg-accent-500 text-white"
-                                            : "bg-zinc-700 text-gray-300 hover:bg-zinc-600"
-                                            }`}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                                <Activity className="w-4 h-4 text-accent-400" />
-                                Status
-                            </h3>
-                            <div className="flex flex-wrap gap-2">
-                                {STATUSES.map(({ key, label }) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => toggleFilter("statusIn", key)}
-                                        aria-pressed={!!filters.statusIn?.includes(key)}
-                                        className={`px-2.5 py-1 rounded-full text-xs transition sm:px-3 sm:text-sm ${filters.statusIn?.includes(key)
-                                            ? "bg-accent-500 text-white"
-                                            : "bg-zinc-700 text-gray-300 hover:bg-zinc-600"
-                                            }`}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Genres */}
-                    <div>
-                        <h3 className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                            <Tags className="w-4 h-4 text-accent-400" />
-                            Genres
-                            <Tooltip text="Click once to include, again to exclude, and once more to unselect.">
-                                <Info className="w-4 h-4 text-gray-400 cursor-pointer hover:text-accent-400" />
-                            </Tooltip>
-                        </h3>
-                        <div className="flex flex-wrap gap-2">
-                            {genres.map((g) => {
-                                const included = filters.genreIn?.includes(g);
-                                const excluded = filters.genreNotIn?.includes(g);
-                                return (
-                                    <button
-                                        key={g}
-                                        type="button"
-                                        onClick={() => toggleGenre(g)}
-                                        aria-label={`${g}: ${included ? "included" : excluded ? "excluded" : "not filtered"}`}
-                                        className={`px-2.5 py-1 rounded-full text-xs transition sm:px-3 sm:text-sm ${included
-                                            ? "bg-green-600 text-white"
-                                            : excluded
-                                                ? "bg-red-600 text-white"
-                                                : "bg-zinc-700 text-gray-300 hover:bg-zinc-600"
-                                            }`}
-                                    >
-                                        {g}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Season / Year / Country / Sort */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-                        <div>
-                            <label htmlFor="season-select" className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                                <Calendar className="w-4 h-4 text-accent-400" />
-                                Season
-                            </label>
-                            <select
-                                id="season-select"
-                                className="bg-zinc-700 px-3 py-2 rounded-lg text-sm text-white w-full focus:outline-none focus:ring-2 focus:ring-accent-500"
-                                value={filters.season || ""}
-                                onChange={(e) => setFilters({ ...filters, season: e.target.value || undefined })}
+            <FilterGroup title="Genres">
+                <div className="-mx-2 grid pr-1 md:max-h-68 md:overflow-y-auto">
+                    {genres.map(genre => (
+                        <div key={genre} className="flex rounded-lg hover:bg-white/10">
+                            <button
+                                type="button"
+                                aria-label={`Include ${genre}`}
+                                aria-pressed={!!filters.genreIn?.includes(genre)}
+                                onClick={() => includeGenre(genre)}
+                                className="min-h-11 flex-1 rounded-lg px-2.5 text-left font-semibold -outline-offset-3 aria-pressed:bg-accent-solid md:min-h-9"
                             >
-                                <option value="">All</option>
-                                {SEASONS.map(({ key, label }) => (
-                                    <option key={key} value={key}>{label}</option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div>
-                            <label htmlFor="year-select" className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                                <Clock className="w-4 h-4 text-accent-400" />
-                                Year
-                            </label>
-                            <select
-                                id="year-select"
-                                className="bg-zinc-700 px-3 py-2 rounded-lg text-sm text-white w-full focus:outline-none focus:ring-2 focus:ring-accent-500"
-                                value={filters.year ?? ""}
-                                onChange={(e) => setFilters({
-                                    ...filters,
-                                    year: e.target.value ? parseInt(e.target.value) : undefined,
-                                })}
+                                {genre}
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={`Hide ${genre}`}
+                                aria-pressed={!!filters.genreNotIn?.includes(genre)}
+                                onClick={() => hideGenre(genre)}
+                                className="min-h-11 rounded-lg px-3 text-sm text-[#b3b3b3] -outline-offset-3 hover:text-white aria-pressed:bg-white aria-pressed:text-black md:min-h-9"
                             >
-                                <option value="">All Years</option>
-                                {yearOptions.map((y) => (
-                                    <option key={y} value={y}>{y}</option>
-                                ))}
-                            </select>
+                                <IconText icon={EyeOff}>Hide</IconText>
+                            </button>
                         </div>
-
-                        <div>
-                            <label htmlFor="country-select" className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                                <Globe className="w-4 h-4 text-accent-400" />
-                                Country
-                            </label>
-                            <select
-                                id="country-select"
-                                className="bg-zinc-700 px-3 py-2 rounded-lg text-sm text-white w-full focus:outline-none focus:ring-2 focus:ring-accent-500"
-                                value={filters.country || ""}
-                                onChange={(e) => setFilters({ ...filters, country: e.target.value || undefined })}
-                            >
-                                <option value="">All</option>
-                                {COUNTRIES.map(({ key, label }) => (
-                                    <option key={key} value={key}>{label}</option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div>
-                            <label htmlFor="sort-select" className="mb-2 text-xs font-semibold text-gray-400 uppercase flex items-center gap-2 sm:text-sm">
-                                <ArrowUpDown className="w-4 h-4 text-accent-400" />
-                                Sort
-                            </label>
-                            <select
-                                id="sort-select"
-                                className="bg-zinc-700 px-3 py-2 rounded-lg text-sm text-white w-full focus:outline-none focus:ring-2 focus:ring-accent-500"
-                                value={filters.sort?.[0] || ""}
-                                onChange={(e) => setFilters({
-                                    ...filters,
-                                    sort: e.target.value ? [e.target.value] : undefined,
-                                })}
-                            >
-                                <option value="">Default</option>
-                                {SORT_OPTIONS.map(({ key, label }) => (
-                                    <option key={key} value={key}>{label}</option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-3">
-                        <button
-                            type="button"
-                            onClick={resetFilters}
-                            className="bg-zinc-700 hover:bg-zinc-600 text-gray-200 px-4 py-2 rounded-lg text-sm font-medium transition-colors sm:px-5"
-                        >
-                            Reset
-                        </button>
-                        <button
-                            type="submit"
-                            className="bg-accent-500 hover:bg-accent-600 text-white px-5 py-2 rounded-lg text-sm font-semibold transition-colors sm:px-6"
-                        >
-                            Apply Filters
-                        </button>
-                    </div>
+                    ))}
                 </div>
-            )}
-        </form>
+            </FilterGroup>
+
+            <FilterGroup title="Type">
+                <FilterPills
+                    options={FORMATS}
+                    selected={filters.formatIn}
+                    onToggle={key => onChange({ formatIn: toggleValue(filters.formatIn, key) })}
+                />
+            </FilterGroup>
+
+            <FilterGroup title="Airing status">
+                <FilterPills
+                    options={STATUSES}
+                    selected={filters.statusIn}
+                    onToggle={key => onChange({ statusIn: toggleValue(filters.statusIn, key) })}
+                />
+            </FilterGroup>
+
+            <div className="grid grid-cols-2 gap-3">
+                <FilterSelect title="Season" placeholder="All" options={SEASONS} value={filters.season} onChange={season => onChange({ season })} />
+                <FilterSelect
+                    title="Year"
+                    placeholder="All"
+                    options={yearOptions}
+                    value={filters.year}
+                    onChange={year => onChange({ year: year ? Number(year) : undefined })}
+                />
+            </div>
+
+            <FilterSelect title="Country" placeholder="All" options={COUNTRIES} value={filters.country} onChange={country => onChange({ country })} />
+
+            <button type="button" popoverTarget={id} popoverTargetAction="hide" className="btn btn-primary sticky bottom-3 mb-3 md:hidden">
+                Show results
+            </button>
+        </aside>
     );
 }

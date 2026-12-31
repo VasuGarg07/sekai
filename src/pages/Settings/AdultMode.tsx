@@ -1,4 +1,4 @@
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "../../ui/svgIcons";
 import { useUpdatePreferences } from "../../hooks/useUpdatePreferences";
 import { useAppSelector } from "../../store/reduxHooks";
 import { SectionLayout } from "./SectionLayout";
@@ -17,34 +17,20 @@ export const AdultMode = () => {
 
     return (
         <SectionLayout
-            icon={<ShieldAlert size={24} className="text-accent-500" />}
-            title="18+ Mode"
-            description="Show adult (18+) titles and genres in browse, search and recommendations. Off by default."
+            icon={ShieldAlert}
+            title="18+ mode"
+            description="Show adult titles and genres in browse, search and recommendations. You must be 18 or older."
         >
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-zinc-700 bg-zinc-800/40 px-4 py-3">
-                <div>
-                    <p id="adult-mode-label" className="text-sm font-medium text-white">
-                        Show adult content
-                    </p>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                        You must be 18 or older to turn this on.
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={enabled}
-                    aria-labelledby="adult-mode-label"
-                    onClick={handleToggle}
-                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors
-                        focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900
-                        ${enabled ? "bg-accent-500" : "bg-zinc-600"}`}
-                >
-                    <span
-                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${enabled ? "translate-x-5.5" : "translate-x-0.5"}`}
-                    />
-                </button>
-            </div>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={enabled}
+                aria-label="Show adult content"
+                onClick={handleToggle}
+                className={`h-11 w-19 rounded-full p-1 transition-colors ${enabled ? "bg-accent-solid" : "bg-zinc-600"}`}
+            >
+                <span className={`block size-9 rounded-full bg-white shadow-md transition-transform duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] ${enabled ? "translate-x-8" : ""}`} />
+            </button>
         </SectionLayout>
     );
 };

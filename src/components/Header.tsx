@@ -1,63 +1,44 @@
-import { LogIn, Search } from 'lucide-react';
-import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router';
+import { LogIn, Search } from "../ui/svgIcons";
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { useAppSelector } from '../store/reduxHooks';
+import MainNav from './MainNav';
 import ProfileMenu from './ProfileMenu';
-import type { RootState } from '../store/store';
-import NavMenu from './NavMenu';
 import SearchBar from './SearchBar';
 import Logo from '/logo_white.png';
 
 const Header = () => {
-    const { user } = useSelector((state: RootState) => state.auth);
-    const navigate = useNavigate();
+    const user = useAppSelector(state => state.auth.user);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
 
     return (
-        <header className="bg-zinc-900 border-b border-zinc-800 sticky top-0 z-50 transition-colors duration-200">
-            <div className="flex items-center justify-center h-16 mx-auto px-4 lg:px-10 gap-2">
-                {/* Menu Button */}
-                <NavMenu />
+        <header className="edge header-fade sticky top-0 isolate z-50 flex h-16 items-center gap-3 lg:gap-6">
+            <Link to="/" viewTransition className="flex shrink-0 items-center gap-2 text-xl font-extrabold">
+                <img src={Logo} alt="" className="size-9 object-contain" />
+                Sekai
+            </Link>
 
-                {/* Logo */}
-                <Link to="/" className="flex items-center space-x-2 shrink-0">
-                    <img
-                        src={Logo}
-                        alt="Sekai Logo"
-                        className="h-10 w-10 sm:h-12 sm:w-12 object-contain"
-                    />
-                    <span className="font-display text-lg sm:text-xl font-bold text-white">
-                        Sekai
-                    </span>
-                </Link>
+            <MainNav className="hidden md:flex" />
 
-                <span className="grow" />
+            <SearchBar
+                isOpen={isSearchOpen}
+                onClose={() => setIsSearchOpen(false)}
+                className={`${isSearchOpen ? "absolute inset-x-0 top-full bg-black px-4 pb-3" : "hidden"} md:relative md:inset-auto md:ml-auto md:block md:w-60 md:bg-transparent md:p-0 lg:w-84`}
+            />
 
-                {/* Search Bar — desktop */}
-                <SearchBar className="grow hidden sm:block" />
+            <button
+                type="button"
+                onClick={() => setIsSearchOpen(open => !open)}
+                aria-label="Search"
+                aria-expanded={isSearchOpen}
+                className="ml-auto grid size-11 place-items-center rounded-lg md:hidden"
+            >
+                <Search className="size-6" />
+            </button>
 
-                {/* Search icon — mobile, navigates to explore */}
-                <button
-                    type="button"
-                    className="p-2 rounded-lg text-zinc-400 block sm:hidden"
-                    onClick={() => navigate("/explore")}
-                    aria-label="Search"
-                >
-                    <Search size={20} />
-                </button>
-
-                {/* User Menu */}
-                {user ? (
-                    <ProfileMenu />
-                ) : (
-                    <button
-                        type="button"
-                        className="p-2 rounded-lg text-zinc-400 hover:bg-zinc-800"
-                        onClick={() => navigate("/login")}
-                        aria-label="Log in"
-                    >
-                        <LogIn size={20} />
-                    </button>
-                )}
-            </div>
+            {user ? <ProfileMenu /> : (
+                <Link to="/login" className="flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-white/15 px-4 font-semibold hover:bg-white/25"><LogIn className="size-4.5" aria-hidden="true" />Log in</Link>
+            )}
         </header>
     );
 };

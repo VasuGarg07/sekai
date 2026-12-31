@@ -1,0 +1,12 @@
+@layer components {
+  .watch-ticket {
+    background: linear-gradient(oklch(from var(--c) .34 .1 h), oklch(from var(--c) .2 .05 h));
+    box-shadow: inset 0 1px #ffffff38, 0 20px 44px -12px oklch(from var(--c) .5 .15 h / .6);
+    transform: perspective(900px) rotateY(calc(var(--tx, 0) * 9deg)) rotateX(calc(var(--ty, 0) * -9deg));
+    transition: transform .25s ease-out;
+  }
+
+  .watch-row {
+    background: radial-gradient(360px circle at var(--mx, 0) 50%, oklch(from var(--c) .55 .15 h / calc(var(--lit, 0) * .6)), transparent), #ffffff12;
+  }
+}

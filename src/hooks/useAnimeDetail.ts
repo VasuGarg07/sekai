@@ -15,6 +15,7 @@ const QUERY = /* GraphQL */ `
       coverImage {
         extraLarge
         large
+        color
       }
       bannerImage
       description(asHtml: false)
@@ -52,6 +53,7 @@ const QUERY = /* GraphQL */ `
             coverImage {
               extraLarge
               large
+              color
             }
             format
             status

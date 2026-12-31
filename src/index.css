@@ -1,86 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&family=Inter:opsz,wght@14..32,400..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&display=swap');
 @import "./styles/theme.css";
+@import "./styles/cinema.css";
 
-html {
-  font-family: var(--font-sans);
-  color-scheme: dark;
-}
-
-/* Headings and anime titles use the display serif; everything else uses Inter */
 @layer base {
-  h1, h2, h3 {
-    font-family: var(--font-display);
+  html {
+    font-family: var(--font-sans);
+    color-scheme: dark;
   }
-}
 
-/* Dark base so nothing flashes white while lazy pages and images load */
-html,
-body {
-  background-color: var(--color-zinc-900);
-  color: var(--color-zinc-100);
-}
-
-#root {
-  isolation: isolate;
-  transform-style: flat;
-  backface-visibility: hidden;
-}
-
-/* Sleek Global Scrollbar with Accent */
-::-webkit-scrollbar {
-  height: 6px;   /* horizontal scroll */
-  width: 6px;    /* vertical scroll */
-}
-
-::-webkit-scrollbar-track {
-  background: transparent; /* keep it clean */
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #d6d6d6, #9d9d9d);
-  border-radius: 9999px; /* pill style */
-  transition: background 0.3s ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #9e9e9e;
-}
-
-/* Firefox */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #e0e0e0; /* thumb | track */
-}
-
-@keyframes spin-reverse {
-  to {
-    transform: rotate(-360deg);
+  html,
+  body {
+    background-color: #000;
+    color: #fff;
   }
-}
 
-.animate-spin-reverse {
-  animation: spin-reverse 3s linear infinite;
-}
-
-@keyframes scale-fade {
-  0% { transform: scale(0.95); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
-}
-.animate-scale-fade {
-  animation: scale-fade 0.15s ease-out forwards;
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #555 transparent;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-slide-up {
-  animation: slideUp 0.3s ease-out;
 }

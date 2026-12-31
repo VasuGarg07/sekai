@@ -1,20 +1,15 @@
-import {
-    Film,
-    TrendingUp,
-    Trophy,
-    Tv2
-} from 'lucide-react';
 import type { ThemeColor, UserPreferences, WatchStatus } from './interfaces';
 
 export const navigationLinks = [
-    { name: 'Recently Released', path: '/recents', icon: Tv2 },
-    { name: 'Most Popular', path: '/popular', icon: Trophy },
-    { name: 'Top Airing', path: '/top-airing', icon: TrendingUp },
-    { name: 'Completed', path: '/completed', icon: Film },
+    { name: 'Top airing', path: '/top-airing' },
+    { name: 'Most popular', path: '/popular' },
+    { name: 'Most favourite', path: '/favourite' },
+    { name: 'Recently released', path: '/recents' },
+    { name: 'Latest completed', path: '/completed' },
 ];
 
 export const FORMATS = [
-    { key: "TV", label: "TV Series" },
+    { key: "TV", label: "TV series" },
     { key: "MOVIE", label: "Movie" },
     { key: "OVA", label: "OVA" },
     { key: "ONA", label: "ONA" },
@@ -55,56 +50,14 @@ export const SORT_OPTIONS = [
     { key: "EPISODES_DESC", label: "Episode Count" },
 ];
 
-// Array of fun fallback messages for missing anime synopsis
-export const synopsisFallbacks = [
-    // Whimsical/Playful
-    "Plot twist: Even we don't know what happens in this one! 🤔",
-    "Synopsis loading... just like the protagonist's character development!",
-
-    // Mysterious/Intriguing
-    "The story remains a mystery... for now. Some adventures are best discovered firsthand.",
-    "No spoilers here! Dive in and let the story surprise you.",
-
-    // Encouraging
-    "An epic adventure awaits. Sometimes the best stories are the ones you discover yourself.",
-    "The best anime experiences come from going in blind. Trust us on this one!",
-
-    // Anime-themed
-    "Like a hidden jutsu, this plot is best experienced without prior knowledge.",
-    "Even the greatest detectives couldn't crack this case. Time to investigate yourself!",
-    "This story is locked away like a secret technique. Unlock it by watching!",
-
-    // Self-aware/Meta
-    "Error 404: Synopsis not found. Plot armor still intact though!",
-
-    // Simple but engaging
-    "Sometimes the journey is better than knowing the destination.",
-    "Great stories don't need introductions. They speak for themselves.",
-];
-
-// Function to get a consistent fallback based on anime ID (same anime = same fallback)
-export const getSynopsisFallback = (animeId: string | number): string => {
-    const index = Math.abs(String(animeId).split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % synopsisFallbacks.length;
-    return synopsisFallbacks[index];
-};
-
 export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
     'watching': 'Watching',
     'completed': 'Completed',
-    'on-hold': 'On Hold',
-    'plan-to-watch': 'Plan to Watch',
+    'on-hold': 'On hold',
+    'plan-to-watch': 'Plan to watch',
     'dropped': 'Dropped',
     'rewatch': 'Rewatch',
 };
-
-export const WatchStatusColor: Record<WatchStatus, string> = {
-    'watching': 'bg-blue-900/60 text-blue-200 border-blue-600',
-    'completed': 'bg-green-900/60 text-green-200 border-green-600',
-    'on-hold': 'bg-yellow-900/60 text-yellow-200 border-yellow-600',
-    'plan-to-watch': 'bg-purple-900/60 text-purple-200 border-purple-600',
-    'dropped': 'bg-red-900/60 text-red-200 border-red-600',
-    'rewatch': 'bg-sky-900/60 text-sky-200 border-sky-600'
-}
 
 export const MAX_USER_DOCUMENTS = 2000;
 

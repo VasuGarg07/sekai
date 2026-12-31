@@ -1,26 +1,28 @@
-import type { ToastType } from "../shared/interfaces";
+import type { ToastAction, ToastType } from "../shared/interfaces";
+
+type AddToast = (message: string, type: ToastType, action?: ToastAction) => void;
 
 class ToastService {
-    private addToast: ((message: string, type: ToastType) => void) | null = null;
+    private addToast: AddToast | null = null;
 
-    _setAddToast(fn: (message: string, type: ToastType) => void) {
+    _setAddToast(fn: AddToast) {
         this.addToast = fn;
     }
 
-    success(message: string) {
-        this.addToast?.(message, 'success');
+    success(message: string, action?: ToastAction) {
+        this.addToast?.(message, 'success', action);
     }
 
-    error(message: string) {
-        this.addToast?.(message, 'error');
+    error(message: string, action?: ToastAction) {
+        this.addToast?.(message, 'error', action);
     }
 
-    warning(message: string) {
-        this.addToast?.(message, 'warning');
+    warning(message: string, action?: ToastAction) {
+        this.addToast?.(message, 'warning', action);
     }
 
-    info(message: string) {
-        this.addToast?.(message, 'info');
+    info(message: string, action?: ToastAction) {
+        this.addToast?.(message, 'info', action);
     }
 }
 

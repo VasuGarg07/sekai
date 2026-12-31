@@ -1,50 +1,69 @@
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { keepPreviousData, useInfiniteQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { QueryDocumentSnapshot } from "firebase/firestore";
-import { useAppSelector } from "../store/reduxHooks";
-import { fetchUserWatchList } from "../shared/firestore";
+import { useMemo } from "react";
+import { fetchEntireWatchList, fetchUserWatchList, fetchWatchlistByStatus, type StoredWatchlistDoc } from "../shared/firestore";
+import type { WatchStatus } from "../shared/interfaces";
+import { animeTitle } from "../shared/labels";
 import { hydrateWatchlist } from "../shared/watchlistHydration";
-import { toastService } from "../ui/toastService";
+import { useAppSelector } from "../store/reduxHooks";
 
-export function useGetWatchlist() {
-    const { user } = useAppSelector(state => state.auth);
+const CHUNK_SIZE = 24;
+
+export type WatchlistTab = "all" | WatchStatus;
+export type WatchlistSort = "added" | "oldest" | "title";
+
+export interface WatchlistFilters {
+    tab: WatchlistTab;
+    search: string;
+    sort: WatchlistSort;
+}
+
+const COMPARE: Record<WatchlistSort, (a: StoredWatchlistDoc, b: StoredWatchlistDoc) => number> = {
+    added: (a, b) => b.addedAt - a.addedAt,
+    oldest: (a, b) => a.addedAt - b.addedAt,
+    title: (a, b) => animeTitle(a).localeCompare(animeTitle(b)),
+};
+
+async function fetchFilteredChunk(queryClient: QueryClient, uid: string, { tab, search, sort }: WatchlistFilters, start: number) {
+    const entries = await queryClient.fetchQuery({
+        queryKey: ["watchlist", uid, "entries", tab],
+        queryFn: () => tab === "all" ? fetchEntireWatchList(uid) : fetchWatchlistByStatus(uid, tab),
+    });
+    const term = search.toLowerCase();
+    const matches = entries
+        .filter(entry => [entry.title_english, entry.title_romaji].some(title => (title ?? "").toLowerCase().includes(term)))
+        .sort(COMPARE[sort]);
+    const end = start + CHUNK_SIZE;
+    return { data: matches.slice(start, end), next: end < matches.length ? end : null };
+}
+
+async function fetchNewestChunk(uid: string, after?: QueryDocumentSnapshot) {
+    const { data, lastDoc } = await fetchUserWatchList(uid, after);
+    return { data, next: lastDoc };
+}
+
+export function useGetWatchlist(filters: WatchlistFilters, enabled = true) {
+    const uid = useAppSelector(state => state.auth.user?.uid);
     const queryClient = useQueryClient();
+    const { tab, search, sort } = filters;
+    const isDefault = tab === "all" && !search && sort === "added";
 
     const query = useInfiniteQuery({
-        queryKey: ["watchlist", user?.uid],
-        // Firestore gives the saved entries; AniList fills in up-to-date details for them
-        queryFn: async ({ pageParam }: { pageParam?: QueryDocumentSnapshot }) => {
-            const page = await fetchUserWatchList(user!.uid, pageParam);
-            const { items, refreshFailed } = await hydrateWatchlist(page.data);
-            return { data: items, lastDoc: page.lastDoc, refreshFailed };
+        queryKey: ["watchlist", uid, "items", tab, search, sort],
+        queryFn: async ({ pageParam }) => {
+            const { data, next } = isDefault
+                ? await fetchNewestChunk(uid!, pageParam as QueryDocumentSnapshot | undefined)
+                : await fetchFilteredChunk(queryClient, uid!, filters, (pageParam as number | undefined) ?? 0);
+            return { ...await hydrateWatchlist(data), next };
         },
-        initialPageParam: undefined,
-        getNextPageParam: (lastPage) => lastPage.lastDoc ?? undefined,
-        staleTime: 1000 * 60 * 5,
-        enabled: !!user?.uid,
+        initialPageParam: undefined as QueryDocumentSnapshot | number | undefined,
+        getNextPageParam: (lastPage) => lastPage.next,
+        placeholderData: keepPreviousData,
+        enabled: enabled && !!uid,
     });
 
     const pages = query.data?.pages;
-    const watchlistItems = useMemo(() => pages?.flatMap(page => page.data) ?? [], [pages]);
+    const items = useMemo(() => pages?.flatMap(page => page.items) ?? [], [pages]);
 
-    const refreshFailed = pages?.some(page => page.refreshFailed) ?? false;
-    useEffect(() => {
-        if (refreshFailed) {
-            toastService.warning("Couldn't load the latest details from AniList. Showing saved info.");
-        }
-    }, [refreshFailed]);
-
-    const refresh = () => {
-        if (!user?.uid) return;
-
-        queryClient.invalidateQueries({
-            queryKey: ["watchlist", user?.uid]
-        });
-    }
-
-    return {
-        ...query,
-        watchlistItems,
-        refresh
-    }
+    return { ...query, items, refreshFailed: pages?.some(page => page.refreshFailed) ?? false };
 }

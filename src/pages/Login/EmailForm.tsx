@@ -1,11 +1,11 @@
-import { MailCheck } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import { Mail, MailCheck, UserRound } from "../../ui/svgIcons";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import PasswordField from "../../components/PasswordField";
 import { sendPasswordReset } from "../../shared/auth";
 import { isStrongPassword } from "../../shared/passwordRules";
 import { useAppDispatch, useAppSelector } from "../../store/reduxHooks";
 import { clearAuthError, loginWithEmail, signUpWithEmail } from "../../store/slices/authSlice";
-import { inputClass, labelClass } from "../../ui/formClasses";
+import { fieldIconClass, inputClass, labelClass } from "../../ui/formClasses";
 import { toastService } from "../../ui/toastService";
 
 export type EmailMode = "signin" | "signup" | "reset";
@@ -13,7 +13,14 @@ export type EmailMode = "signin" | "signup" | "reset";
 interface EmailFormProps {
     mode: EmailMode;
     onModeChange: (mode: EmailMode) => void;
+    children: ReactNode;
 }
+
+const HEADINGS: Record<EmailMode, string> = {
+    signin: "Log in to Sekai",
+    signup: "Create your account",
+    reset: "Reset your password",
+};
 
 const SUBMIT_LABELS: Record<EmailMode, { idle: string; busy: string }> = {
     signin: { idle: "Sign in", busy: "Signing in..." },
@@ -21,9 +28,10 @@ const SUBMIT_LABELS: Record<EmailMode, { idle: string; busy: string }> = {
     reset: { idle: "Send reset link", busy: "Sending..." },
 };
 
-const linkButtonClass = "text-accent-400 hover:underline cursor-pointer";
+const linkButtonClass = "min-h-11 font-semibold text-white underline-offset-4 hover:underline";
+const headingClass = "mt-3 mb-5 text-center text-3xl font-extrabold";
 
-export default function EmailForm({ mode, onModeChange }: EmailFormProps) {
+export default function EmailForm({ mode, onModeChange, children }: EmailFormProps) {
     const dispatch = useAppDispatch();
     const loading = useAppSelector(state => state.auth.loading);
 
@@ -60,7 +68,7 @@ export default function EmailForm({ mode, onModeChange }: EmailFormProps) {
             dispatch(signUpWithEmail({ name, email, password }))
                 .unwrap()
                 .then(() => toastService.success("Account created. We've emailed you a link to verify your address."))
-                .catch(() => { /* shown under the form from the auth state */ });
+                .catch(() => undefined);
         } else {
             setResetState("sending");
             setResetError(null);
@@ -77,12 +85,13 @@ export default function EmailForm({ mode, onModeChange }: EmailFormProps) {
     if (mode === "reset" && resetState === "sent") {
         return (
             <div className="text-center">
-                <MailCheck className="w-10 h-10 mx-auto text-accent-400 mb-3" aria-hidden="true" />
-                <p className="text-sm text-zinc-200">
-                    If an account exists for <span className="font-medium text-white">{email.trim()}</span>, we've sent it a link to reset the password.
+                <h1 className={headingClass}>Check your email</h1>
+                <MailCheck className="mx-auto mb-3 size-10 text-accent-400" aria-hidden="true" />
+                <p className="text-zinc-200 wrap-anywhere">
+                    If an account exists for <span className="font-semibold text-white">{email.trim()}</span>, we've sent it a link to reset the password.
                 </p>
-                <p className="text-xs text-zinc-400 mt-2">It can take a minute to arrive. Check your spam folder too.</p>
-                <button type="button" onClick={() => switchTo("signin")} className={`${linkButtonClass} text-sm mt-5`}>
+                <p className="mt-2 text-zinc-300">It can take a minute to arrive. Check your spam folder too.</p>
+                <button type="button" onClick={() => switchTo("signin")} className={`${linkButtonClass} mt-3`}>
                     Back to sign in
                 </button>
             </div>
@@ -90,80 +99,86 @@ export default function EmailForm({ mode, onModeChange }: EmailFormProps) {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {mode === "reset" && (
-                <p className="text-sm text-zinc-300">
-                    Enter the email you signed up with and we'll send you a link to choose a new password.
-                </p>
-            )}
-
-            {mode === "signup" && (
-                <div>
-                    <label htmlFor={nameId} className={labelClass}>Name</label>
-                    <input
-                        id={nameId}
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        autoComplete="name"
-                        maxLength={50}
-                        required
-                        className={inputClass}
-                    />
-                </div>
-            )}
-
-            <div>
-                <label htmlFor={emailId} className={labelClass}>Email</label>
-                <input
-                    id={emailId}
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                    className={inputClass}
-                />
-            </div>
-
-            {mode !== "reset" && (
-                <PasswordField
-                    value={password}
-                    onChange={setPassword}
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                    showRules={mode === "signup"}
-                />
-            )}
-
-            {mode === "signin" && (
-                <div className="flex justify-end -mt-2">
-                    <button type="button" onClick={() => switchTo("reset")} className={`${linkButtonClass} text-xs`}>
-                        Forgot password?
-                    </button>
-                </div>
-            )}
-
-            {resetError && <p className="text-sm text-accent-400 text-center">{resetError}</p>}
-
-            <button
-                type="submit"
-                disabled={!canSubmit || busy}
-                className="w-full bg-accent-600 hover:bg-accent-700 text-white py-2 rounded-lg font-medium cursor-pointer transition disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-                {busy ? SUBMIT_LABELS[mode].busy : SUBMIT_LABELS[mode].idle}
-            </button>
-
-            <p className="text-sm text-zinc-400 text-center">
-                {mode === "signin" && (
-                    <>New here? <button type="button" onClick={() => switchTo("signup")} className={linkButtonClass}>Create an account</button></>
-                )}
-                {mode === "signup" && (
-                    <>Already have an account? <button type="button" onClick={() => switchTo("signin")} className={linkButtonClass}>Sign in</button></>
-                )}
+        <>
+            <h1 className={headingClass}>{HEADINGS[mode]}</h1>
+            {children}
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 {mode === "reset" && (
-                    <button type="button" onClick={() => switchTo("signin")} className={linkButtonClass}>Back to sign in</button>
+                    <p className="text-center text-zinc-300">
+                        Enter the email you signed up with and we'll send you a link to choose a new password.
+                    </p>
                 )}
-            </p>
-        </form>
+
+                {mode === "signup" && (
+                    <div>
+                        <label htmlFor={nameId} className={labelClass}>Name</label>
+                        <div className="relative">
+                            <UserRound className={fieldIconClass} aria-hidden="true" />
+                            <input
+                                id={nameId}
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                autoComplete="name"
+                                maxLength={50}
+                                required
+                                className={inputClass}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                <div>
+                    <label htmlFor={emailId} className={labelClass}>Email</label>
+                    <div className="relative">
+                        <Mail className={fieldIconClass} aria-hidden="true" />
+                        <input
+                            id={emailId}
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            autoComplete="email"
+                            required
+                            className={inputClass}
+                        />
+                    </div>
+                </div>
+
+                {mode !== "reset" && (
+                    <PasswordField
+                        value={password}
+                        onChange={setPassword}
+                        autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                        showRules={mode === "signup"}
+                    />
+                )}
+
+                {mode === "signin" && (
+                    <div className="-my-2 flex justify-end">
+                        <button type="button" onClick={() => switchTo("reset")} className={`${linkButtonClass} text-[0.9375rem]`}>
+                            Forgot password?
+                        </button>
+                    </div>
+                )}
+
+                {resetError && <p role="alert" className="text-center font-semibold text-red-300">{resetError}</p>}
+
+                <button type="submit" disabled={!canSubmit || busy} className="btn btn-primary min-h-12 w-full">
+                    {busy ? SUBMIT_LABELS[mode].busy : SUBMIT_LABELS[mode].idle}
+                </button>
+
+                <p className="text-center text-zinc-300">
+                    {mode === "signin" && (
+                        <>New here? <button type="button" onClick={() => switchTo("signup")} className={linkButtonClass}>Create an account</button></>
+                    )}
+                    {mode === "signup" && (
+                        <>Already have an account? <button type="button" onClick={() => switchTo("signin")} className={linkButtonClass}>Sign in</button></>
+                    )}
+                    {mode === "reset" && (
+                        <button type="button" onClick={() => switchTo("signin")} className={linkButtonClass}>Back to sign in</button>
+                    )}
+                </p>
+            </form>
+        </>
     );
 }

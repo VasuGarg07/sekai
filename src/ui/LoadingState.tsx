@@ -3,25 +3,11 @@ interface LoadingStateProps {
     size?: "page" | "section";
 }
 
-const LoadingState = ({ text = 'Loading...', size = "page" }: LoadingStateProps) => {
-    return (
-        <div
-            role="status"
-            aria-live="polite"
-            className={`flex items-center justify-center w-full px-6 ${size === "page" ? "min-h-[60vh] py-12" : "py-10"}`}
-        >
-            <div className="flex flex-col items-center">
-                {/* Dual ring spinner */}
-                <div className="relative w-14 h-14 mb-4">
-                    <div className="absolute inset-0 border-4 border-accent-500 border-t-transparent rounded-full animate-spin"></div>
-                    <div className="absolute inset-2 border-4 border-accent-400 border-b-transparent rounded-full animate-spin-reverse"></div>
-                </div>
-                <p className="text-sm text-zinc-300 font-medium tracking-wide animate-pulse">
-                    {text}
-                </p>
-            </div>
-        </div>
-    );
-}
+const LoadingState = ({ text = 'Loading…', size = "page" }: LoadingStateProps) => (
+    <div role="status" className={`flex flex-col items-center justify-center gap-4 px-6 ${size === "page" ? "min-h-[60vh] py-12" : "py-10"}`}>
+        <div className="size-14 animate-spin rounded-full border-5 border-white/15 border-t-accent-solid drop-shadow-[0_0_12px_var(--color-accent-solid)]" />
+        <p className="font-medium text-neutral-300">{text}</p>
+    </div>
+);
 
 export default LoadingState;

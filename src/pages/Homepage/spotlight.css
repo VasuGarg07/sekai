@@ -1,0 +1,36 @@
+.slide-art img {
+  animation: slide-drift 16s ease-in-out infinite alternate;
+}
+
+.slide-in {
+  animation: slide-in .55s ease-out both;
+}
+
+.slide-out {
+  opacity: 0;
+  animation: slide-out .55s ease-in both;
+}
+
+@keyframes slide-drift {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.12) translate(-1.5%, 1%); }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--way) * 28%)) rotateY(calc(var(--way) * -35deg)) scale(.86);
+  }
+}
+
+@keyframes slide-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--way) * -28%)) rotateY(calc(var(--way) * 35deg)) scale(.86);
+  }
+}

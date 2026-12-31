@@ -26,8 +26,8 @@ export default defineConfig({
         name: 'Sekai Arcadia',
         short_name: 'Sekai',
         description: 'Discover, Track & Manage Your Anime',
-        theme_color: '#18181b',
-        background_color: '#18181b',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -4,11 +4,10 @@ import { useAppSelector } from "../../store/reduxHooks";
 import { SectionLayout } from "./SectionLayout";
 
 export const AdultMode = () => {
-    const { update, isPending } = useUpdatePreferences();
+    const { update } = useUpdatePreferences();
     const enabled = useAppSelector((state) => state.preferences.adult_mode);
 
     const handleToggle = () => {
-        if (isPending) return;
         const next = !enabled;
         update({ adult_mode: next }, {
             success: next ? "18+ Mode turned on." : "18+ Mode turned off.",
@@ -36,11 +35,10 @@ export const AdultMode = () => {
                     role="switch"
                     aria-checked={enabled}
                     aria-labelledby="adult-mode-label"
-                    disabled={isPending}
                     onClick={handleToggle}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors
                         focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900
-                        disabled:opacity-60 ${enabled ? "bg-accent-500" : "bg-zinc-600"}`}
+                        ${enabled ? "bg-accent-500" : "bg-zinc-600"}`}
                 >
                     <span
                         className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${enabled ? "translate-x-5.5" : "translate-x-0.5"}`}

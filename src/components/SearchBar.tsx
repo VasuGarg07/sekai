@@ -1,109 +1,85 @@
-import { useState, useDeferredValue, useMemo, useRef, useCallback } from "react";
-import { Search, Filter } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Search, SlidersHorizontal } from "../ui/svgIcons";
+import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 import { useAnimeSearch } from "../hooks/useAnimeSearch";
-import { useAnimeNavigation } from "../hooks/useAnimeNavigation";
-import QuickSearchItem from "./QuickSearchItem";
 import { useDismiss } from "../hooks/useDismiss";
+import QuickSearchItem from "./QuickSearchItem";
 
-type Props = { className?: string };
+const MIN_LENGTH = 3;
 
-const SearchBar = ({ className = "" }: Props) => {
-    const { goToAnime } = useAnimeNavigation();
+interface SearchBarProps {
+    className?: string;
+    isOpen: boolean;
+    onClose: () => void;
+}
+
+const SearchBar = ({ className = "", isOpen, onClose }: SearchBarProps) => {
     const navigate = useNavigate();
     const [query, setQuery] = useState("");
-    const deferredQuery = useDeferredValue(query);
-    const q = useMemo(() => deferredQuery.trim(), [deferredQuery]);
+    const q = useDeferredValue(query).trim();
+    const formRef = useRef<HTMLFormElement | null>(null);
+    const inputRef = useRef<HTMLInputElement | null>(null);
+    const canSearch = q.length >= MIN_LENGTH;
+    const { data: results = [], isLoading, error } = useAnimeSearch(q, canSearch);
 
-    const widgetRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        if (isOpen) inputRef.current?.focus();
+    }, [isOpen]);
 
-    const shouldFetch = q.length >= 3;
-    const { data: results = [], isLoading } = useAnimeSearch(q, shouldFetch);
-
-    // Clicking outside the search box or pressing Escape closes the results
-    useDismiss(widgetRef, () => setQuery(""), query.length > 0);
-
-    const handleResultClick = useCallback((anilistId: number) => {
-        goToAnime(anilistId);
+    const close = () => {
         setQuery("");
-    }, [goToAnime]);
+        onClose();
+    };
+    useDismiss(formRef, close, query.length > 0);
 
-    const handleFilterClick = useCallback(() => {
-        setQuery("");
-        navigate("/explore");
-    }, [navigate]);
+    const allResults = `/search?q=${encodeURIComponent(q)}`;
+    const handleSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        if (!q) return;
+        navigate(allResults);
+        close();
+    };
 
-    const handleViewAllResults = useCallback(() => {
-        navigate(`/search?q=${encodeURIComponent(q)}`);
-        setQuery("");
-    }, [navigate, q]);
+    const message = !canSearch ? "Type at least 3 characters to search"
+        : isLoading ? "Searching…"
+            : error ? error.message
+                : results.length === 0 ? "No results found" : null;
 
     return (
-        // widgetRef on outer wrapper — covers both input and dropdown
-        <div ref={widgetRef} className={`relative max-w-xl ${className}`}>
+        <form ref={formRef} role="search" onSubmit={handleSubmit} className={className}>
             <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Search className="h-4 w-4 text-zinc-400" />
-                </div>
-
+                <Search className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-4.5 text-neutral-400" aria-hidden="true" />
                 <input
+                    ref={inputRef}
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search anime..."
-                    className="block w-full pl-8 pr-10 sm:pr-20 py-2 text-xs bg-zinc-800 border border-transparent rounded-lg text-white placeholder-zinc-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
-                    autoComplete="off"
+                    placeholder="Search anime"
                     aria-label="Search anime"
+                    autoComplete="off"
+                    className="field pr-26 pl-10"
                 />
-
-                <button
-                    type="button"
-                    onClick={handleFilterClick}
-                    aria-label="Advanced search filters"
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center space-x-1 text-accent-400 hover:text-white transition-colors"
+                <Link
+                    to="/explore"
+                    onClick={close}
+                    className="absolute inset-y-1.5 right-1.5 flex items-center gap-1.5 rounded-md bg-white/12 px-2.5 text-sm font-semibold hover:bg-white/25"
                 >
-                    <Filter size={16} />
-                    <span className="text-xs font-medium hidden sm:inline">FILTER</span>
-                </button>
+                    <SlidersHorizontal className="size-4" aria-hidden="true" />
+                    Filters
+                </Link>
             </div>
 
-            <div className="absolute left-0 right-0">
-                {q.length > 0 && !shouldFetch && (
-                    <div className="mt-1 p-4 text-center text-zinc-400 bg-zinc-800 rounded-lg border border-zinc-700 z-50">
-                        Type at least 3 characters to search
-                    </div>
-                )}
-
-                {shouldFetch && (
-                    <div className="mt-1 bg-zinc-800 rounded-lg shadow-xl border border-zinc-700 max-h-96 overflow-y-auto z-50">
-                        {isLoading ? (
-                            <div className="p-4 text-center text-zinc-400">Searching...</div>
-                        ) : results.length > 0 ? (
-                            <>
-                                {results.map((anime) => (
-                                    <QuickSearchItem
-                                        key={anime.id}
-                                        anime={anime}
-                                        handleClick={handleResultClick}
-                                    />
-                                ))}
-                                <div className="p-3 text-center border-t border-zinc-600">
-                                    <button
-                                        type="button"
-                                        onClick={handleViewAllResults}
-                                        className="text-sm text-blue-400 hover:underline"
-                                    >
-                                        View all results →
-                                    </button>
-                                </div>
-                            </>
-                        ) : (
-                            <div className="p-4 text-center text-zinc-400">No results found</div>
-                        )}
-                    </div>
-                )}
-            </div>
-        </div>
+            {q && (
+                <div className="open-in glass absolute inset-x-2 top-full mt-2 max-h-[70vh] overflow-y-auto p-2 md:left-auto md:right-0 md:w-115">
+                    {message ? <p className="p-4 text-center text-neutral-300">{message}</p> : (
+                        <>
+                            {results.map(anime => <QuickSearchItem key={anime.id} anime={anime} onSelect={close} />)}
+                            <Link to={allResults} onClick={close} className="block rounded-lg p-3 text-center font-bold hover:bg-white/10">View all results</Link>
+                        </>
+                    )}
+                </div>
+            )}
+        </form>
     );
 };
 

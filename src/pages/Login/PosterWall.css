@@ -1,0 +1,37 @@
+.poster-wall {
+  position: absolute;
+  inset: -30% -12%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+  opacity: .6;
+  transform: perspective(1300px) rotateX(24deg) rotateZ(-9deg);
+}
+
+.poster-wall > div {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  animation: climb 70s linear infinite;
+}
+
+.poster-wall > div:nth-child(even) {
+  animation-direction: reverse;
+  animation-duration: 90s;
+}
+
+@media (max-width: 760px) {
+  .poster-wall {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .poster-wall > div:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@keyframes climb {
+  to {
+    transform: translateY(calc(-50% - 9px));
+  }
+}

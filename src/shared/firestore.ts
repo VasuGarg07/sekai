@@ -3,13 +3,13 @@ import {
     arrayRemove, arrayUnion,
     collection,
     doc,
-    getDoc, getDocs, limit, orderBy,
+    getCountFromServer, getDoc, getDocs, limit, orderBy,
     query,
     QueryDocumentSnapshot,
     runTransaction,
-    serverTimestamp, setDoc, startAfter, updateDoc, writeBatch
+    serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch
 } from "firebase/firestore";
-import { DEFAULT_PREFERENCES, MAX_USER_DOCUMENTS } from "./constants";
+import { DEFAULT_PREFERENCES, MAX_USER_DOCUMENTS, WATCH_STATUS_LABELS } from "./constants";
 import { fireStore } from "./firebase";
 import type { AnimeListItem, UserPreferences, WatchlistEntry, WatchStatus } from "./interfaces";
 
@@ -146,6 +146,20 @@ export async function fetchEntireWatchList(uid: string): Promise<StoredWatchlist
     return docs.map(doc => doc.data() as StoredWatchlistDoc);
 }
 
+export async function fetchWatchlistByStatus(uid: string, status: WatchStatus): Promise<StoredWatchlistDoc[]> {
+    const { docs } = await getDocs(query(watchlistCollection(uid), where("watchStatus", "==", status)));
+    return docs.map(doc => doc.data() as StoredWatchlistDoc);
+}
+
+export async function fetchWatchlistCounts(uid: string): Promise<Record<WatchStatus, number>> {
+    const statuses = Object.keys(WATCH_STATUS_LABELS) as WatchStatus[];
+    const counts = await Promise.all(statuses.map(async (status) => {
+        const snapshot = await getCountFromServer(query(watchlistCollection(uid), where("watchStatus", "==", status)));
+        return [status, snapshot.data().count];
+    }));
+    return Object.fromEntries(counts);
+}
+
 /** Ids of everything in the user's watchlist (one document read). */
 export async function fetchWatchlistIds(uid: string): Promise<number[]> {
     const snapshot = await getDoc(watchlistIdsDoc(uid));
@@ -153,10 +167,16 @@ export async function fetchWatchlistIds(uid: string): Promise<number[]> {
     return snapshot.exists() ? ((snapshot.data().ids as number[] | undefined) ?? []) : [];
 }
 
+export async function fetchWatchlistEntry(uid: string, animeId: number): Promise<WatchlistEntry | null> {
+    const snapshot = await getDoc(watchlistDoc(uid, animeId));
+    return snapshot.exists() ? (snapshot.data() as WatchlistEntry) : null;
+}
+
 export const saveAnimeToWatchlist = async (
     anime: AnimeListItem,
     userId?: string,
     watchStatus: WatchStatus = 'plan-to-watch',
+    addedAt: number = Date.now(),
 ): Promise<SaveResult> => {
     if (!userId) return { success: false, reason: 'not-logged-in' };
 
@@ -174,7 +194,7 @@ export const saveAnimeToWatchlist = async (
                 title_english: anime.title_english,
                 format: anime.type,
                 watchStatus,
-                addedAt: Date.now(),
+                addedAt,
             };
             tx.set(watchlistDoc(userId, anime.id), item);
             tx.set(watchlistIdsDoc(userId), { ids: arrayUnion(anime.id) }, { merge: true });

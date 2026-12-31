@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Fraunces', ui-serif, Georgia, serif;
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-sans);
 
     --color-accent-50: var(--color-rose-50);
     --color-accent-100: var(--color-rose-100);
@@ -15,11 +15,14 @@
     --color-accent-800: var(--color-rose-800);
     --color-accent-900: var(--color-rose-900);
 
+    --color-accent-solid: var(--color-rose-600);
+
   --breakpoint-xs: 425px;
   --blur-2xs: 2px; 
 }
 
 .theme-cyan {
+    --color-accent-solid: var(--color-cyan-700);
     --color-accent-50: var(--color-cyan-50);
     --color-accent-100: var(--color-cyan-100);
     --color-accent-200: var(--color-cyan-200);
@@ -33,6 +36,7 @@
 }
 
 .theme-rose {
+    --color-accent-solid: var(--color-rose-600);
     --color-accent-50: var(--color-rose-50);
     --color-accent-100: var(--color-rose-100);
     --color-accent-200: var(--color-rose-200);
@@ -46,6 +50,7 @@
 }
 
 .theme-orange {
+    --color-accent-solid: var(--color-orange-700);
     --color-accent-50: var(--color-orange-50);
     --color-accent-100: var(--color-orange-100);
     --color-accent-200: var(--color-orange-200);
@@ -59,6 +64,7 @@
 }
 
 .theme-emerald {
+    --color-accent-solid: var(--color-emerald-700);
     --color-accent-50: var(--color-emerald-50);
     --color-accent-100: var(--color-emerald-100);
     --color-accent-200: var(--color-emerald-200);
@@ -72,6 +78,7 @@
 }
 
 .theme-fuchsia {
+    --color-accent-solid: var(--color-fuchsia-700);
     --color-accent-50: var(--color-fuchsia-50);
     --color-accent-100: var(--color-fuchsia-100);
     --color-accent-200: var(--color-fuchsia-200);
@@ -85,6 +92,7 @@
 }
 
 .theme-slate {
+    --color-accent-solid: var(--color-slate-600);
     --color-accent-50: var(--color-slate-50);
     --color-accent-100: var(--color-slate-100);
     --color-accent-200: var(--color-slate-200);

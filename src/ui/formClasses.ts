@@ -1,3 +1,3 @@
-/** Shared styles for text inputs and their labels */
-export const inputClass = "w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-accent-500";
-export const labelClass = "block text-xs font-medium text-zinc-400 mb-1";
+export const inputClass = "field pl-11";
+export const fieldIconClass = "pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-neutral-400";
+export const labelClass = "mb-1.5 block text-[0.9375rem] font-semibold";

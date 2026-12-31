@@ -1,44 +1,31 @@
-import { Link } from "react-router";
 import { useAnimeList } from "../hooks/useAnimeList";
+import SectionHeading from "../pages/Homepage/SectionHeading";
+import ErrorState from "../ui/ErrorState";
+import LoadingState from "../ui/LoadingState";
 import { ShowcaseItem } from "./ShowcaseItem";
 
-interface AnimeListProps {
+interface ShowcaseStripProps {
     title: string;
     path: string;
     sort: string[];
     status?: string;
 }
 
-export function ShowcaseStrip({ title, path, sort, status }: AnimeListProps) {
-    const { data, isLoading, error } = useAnimeList(sort, status, 1, 5);
-
-    if (isLoading) return (
-        <div className="bg-zinc-900 p-4">
-            <h2 className="text-xl font-semibold mb-4 text-accent-500">{title}</h2>
-            <p className="text-zinc-400 text-sm">Loading...</p>
-        </div>
-    );
-    if (error) return (
-        <div className="bg-zinc-900 p-4">
-            <h2 className="text-xl font-semibold mb-4 text-accent-500">{title}</h2>
-            <p className="text-red-400 text-sm">{error.message}</p>
-        </div>
-    );
+export function ShowcaseStrip({ title, path, sort, status }: ShowcaseStripProps) {
+    const { data, isLoading, error, refetch } = useAnimeList(sort, status, 1, 5);
 
     return (
-        <div className="bg-zinc-900 p-4">
-            <h2 className="text-xl font-semibold mb-4 text-accent-500">{title}</h2>
-            <div className="flex flex-col">
-                {data?.items.map((anime) => (
-                    <ShowcaseItem key={anime.id} anime={anime} />
-                ))}
-            </div>
-            <Link
-                to={path}
-                className="mt-4 inline-block text-sm text-gray-300 hover:underline transition"
-            >
-                View more →
-            </Link>
-        </div>
+        <section className="pt-8">
+            <SectionHeading title={title} path={path} />
+            {isLoading && <LoadingState size="section" text="Loading anime..." />}
+            {error && !data && (
+                <ErrorState size="section" title="Couldn't load this list" message={error.message} onRetry={() => refetch()} />
+            )}
+            {data && (
+                <ul className="edge no-scrollbar grid auto-cols-[210px] grid-flow-col gap-3.5 overflow-x-auto -mb-8 pt-3 pb-14 md:auto-cols-[minmax(250px,1fr)]">
+                    {data.items.map((anime) => <ShowcaseItem key={anime.id} anime={anime} />)}
+                </ul>
+            )}
+        </section>
     );
 }

@@ -1,53 +1,31 @@
-import { Clapperboard, Clock, Monitor } from "lucide-react";
-import type { AnimeListItem } from "../shared/interfaces";
+import { IconText } from "../ui/IconText";
+import { Clapperboard, Clock, Tv } from "../ui/svgIcons";
 import { Link } from "react-router";
-import { animePath } from "../hooks/useAnimeNavigation";
+import { animePath } from "../shared/animePath";
+import type { AnimeListItem } from "../shared/interfaces";
+import { animeTitle, durationLabel, episodesLabel, formatLabel } from "../shared/labels";
 
-interface ShowcaseItemProps {
-    anime: AnimeListItem;
-}
-
-export function ShowcaseItem({ anime }: ShowcaseItemProps) {
+export function ShowcaseItem({ anime }: { anime: AnimeListItem }) {
     return (
-        <div className="flex items-center gap-3 py-3 border-b border-gray-700">
-            {/* Poster — same link as the title, so skipped by Tab */}
-            {anime.image && (
-                <Link to={animePath(anime.id)} tabIndex={-1} aria-hidden="true" className="shrink-0">
-                    <img
-                        src={anime.image}
-                        alt=""
-                        className="w-16 h-20 object-cover rounded-md"
-                    />
-                </Link>
-            )}
-
-            {/* Info */}
-            <div className="flex flex-col grow">
-                <Link
-                    to={animePath(anime.id)}
-                    className="font-display text-white text-sm font-semibold hover:text-accent-400 transition mb-1 line-clamp-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
-                >
-                    {anime.title_english ?? anime.title_romaji}
-                </Link>
-                <div className="flex flex-wrap justify-start items-center gap-2 text-xs">
-                    <span className="flex items-center gap-1 text-gray-400">
-                        <Monitor size={14} className="sm:w-4 sm:h-4" />
-                        {anime.type}
+        <li>
+            <Link viewTransition to={animePath(anime.id)} className="group grid gap-2 rounded-md">
+                <img
+                    src={anime.image ?? undefined}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-16/10 w-full rounded-md bg-neutral-800 object-cover object-[50%_25%] transition duration-350
+                        group-hover:-translate-y-1.25 group-hover:scale-103 group-hover:shadow-[0_18px_34px_#000c]
+                        group-focus-visible:-translate-y-1.25 group-focus-visible:scale-103"
+                />
+                <span>
+                    <span className="line-clamp-2 leading-tight font-bold group-hover:text-accent-400">{animeTitle(anime)}</span>
+                    <span className="flex flex-wrap gap-x-3 text-sm text-[#b3b3b3]">
+                        <IconText icon={Tv}>{formatLabel(anime.type)}</IconText>
+                        <IconText icon={Clock}>{durationLabel(anime.duration)}</IconText>
+                        <IconText icon={Clapperboard}>{episodesLabel(anime.episodes)}</IconText>
                     </span>
-                    {!!anime.duration && (
-                        <span className="flex items-center gap-1 text-gray-400">
-                            <Clock size={14} className="sm:w-4 sm:h-4" />
-                            {anime.duration} min
-                        </span>
-                    )}
-                    {!!anime.episodes && (
-                        <span className="flex items-center gap-1 text-gray-400">
-                            <Clapperboard size={14} className="sm:w-4 sm:h-4" />
-                            {anime.episodes} ep
-                        </span>
-                    )}
-                </div>
-            </div>
-        </div>
+                </span>
+            </Link>
+        </li>
     );
 }

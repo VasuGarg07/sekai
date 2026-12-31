@@ -1,88 +1,55 @@
 import { memo } from "react";
-import { Star, Tags } from "lucide-react";
 import { Link } from "react-router";
-import { animePath } from "../hooks/useAnimeNavigation";
-import { getSynopsisFallback } from "../shared/constants";
+import { animePath } from "../shared/animePath";
 import type { AnimeListItem } from "../shared/interfaces";
+import { animeTitle, artStyle, episodesLabel, formatLabel, joinFacts, NO_SYNOPSIS, seasonText, statusLabel } from "../shared/labels";
+import { RankBadge } from "../ui/RankBadge";
 import { WatchlistButton } from "../ui/WatchlistButton";
-import { formatScore } from "../shared/utilities";
-import AnimeMeta from "./AnimeMeta";
+import { Score } from "../ui/Score";
 
 interface AnimeTileProps {
     anime: AnimeListItem;
+    rank?: number;
 }
 
-function AnimeTile({ anime }: AnimeTileProps) {
+function AnimeTile({ anime, rank }: AnimeTileProps) {
+    const path = animePath(anime.id);
+    const season = seasonText(anime);
+
     return (
-        <div className="flex items-center shadow-xl">
-            <Link to={animePath(anime.id)} tabIndex={-1} aria-hidden="true" className="block w-1/3 h-full relative group">
-                {/* Image */}
-                {anime.image && (
-                    <img
-                        src={anime.image}
-                        alt=""
-                        className="w-full h-full object-cover rounded-l-md"
-                        loading="lazy"
-                    />
+        <article
+            data-light
+            style={artStyle(anime.color)}
+            className="lit-color relative grid grid-cols-[116px_minmax(0,1fr)] overflow-hidden rounded-2xl text-white md:grid-cols-[140px_minmax(0,1fr)] xl:grid-cols-[170px_minmax(0,1fr)]"
+        >
+            <RankBadge rank={rank} />
+            <Link viewTransition to={path} tabIndex={-1} aria-hidden="true" className="relative min-h-58 md:min-h-65">
+                {anime.image && <img src={anime.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
+                {season && (
+                    <span className="absolute inset-x-0 bottom-0 bg-linear-to-b from-transparent to-black/85 px-3 pt-7 pb-2.5 text-sm font-bold">
+                        {season}
+                    </span>
                 )}
-                {/* Season Overlay */}
-                <div className="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/80 via-black/40 to-transparent px-2 pt-3 pb-1">
-                    <h3 className="text-white font-semibold text-sm">
-                        {anime.season} {anime.seasonYear}
-                    </h3>
-                </div>
             </Link>
 
-            {/* Content */}
-            <div className="w-2/3 p-4 bg-zinc-800 h-full flex flex-col gap-1 rounded-r-md">
-                {/* Title & Score */}
-                <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold text-accent-500 line-clamp-2 leading-relaxed">
-                        <Link to={animePath(anime.id)} className="hover:underline hover:text-accent-600 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">
-                            {anime.title_english ?? anime.title_romaji}
-                        </Link>
-                    </h3>
-                    {!!anime.score && (
-                        <div className="flex items-center text-yellow-500 gap-1 shrink-0">
-                            <Star className="w-4 h-4" />
-                            <span className="font-medium">{formatScore(anime.score)}</span>
-                        </div>
-                    )}
-                </div>
-
-                <AnimeMeta anime={anime} className="text-sm text-gray-300 flex flex-wrap gap-2" showScore={false} showEpisodes />
-
-                {anime.genres && anime.genres.length > 0 && (
-                    <div className="text-xs flex items-center gap-2 my-1 flex-wrap">
-                        <Tags className="text-accent-500 w-4 h-4 shrink-0" />
-                        {anime.genres.map((genre, index) => (
-                            <Link
-                                key={genre}
-                                to={`/genre/${encodeURIComponent(genre)}`}
-                                className="text-gray-300 hover:text-accent-300"
-                            >
-                                {genre}
-                                {index < anime.genres.length - 1 && ","}
-                            </Link>
-                        ))}
-                    </div>
-                )}
-
-                <p className="text-gray-400 line-clamp-4 leading-relaxed text-xs">
-                    {anime.synopsis || getSynopsisFallback(anime.id)}
+            <div className="grid content-start justify-items-start gap-2 p-3.5 md:p-4.5">
+                <h3 className="text-[19px] leading-tight font-bold wrap-anywhere">
+                    <Link viewTransition to={path} className="hover:underline">{animeTitle(anime)}</Link>
+                </h3>
+                <p className="text-sm text-[#ddd]">
+                    <Score value={anime.score} />{joinFacts(formatLabel(anime.type), episodesLabel(anime.episodes), statusLabel(anime.status))}
                 </p>
-
-                <span className="grow" />
-
-                <WatchlistButton
-                    anime={anime}
-                    className="bg-accent-500 hover:bg-accent-600 disabled:bg-accent-800 
-                    cursor-pointer disabled:cursor-default text-white 
-                    flex text-sm items-center justify-center gap-2 
-                    px-4 py-2 rounded-lg font-semibold"
-                />
+                <div className="flex flex-wrap gap-x-2.5 text-sm text-[#d8d8d8]">
+                    {anime.genres?.map(genre => (
+                        <Link key={genre} to={`/genre/${encodeURIComponent(genre)}`} className="hover:text-white hover:underline max-md:py-1.5">
+                            {genre}
+                        </Link>
+                    ))}
+                </div>
+                <p className="line-clamp-3 text-[15px] text-[#ddd]">{anime.synopsis || NO_SYNOPSIS}</p>
+                <WatchlistButton anime={anime} className="max-md:px-3" />
             </div>
-        </div>
+        </article>
     );
 }
 

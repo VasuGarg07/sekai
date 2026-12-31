@@ -67,3 +67,22 @@ export function filtersToParams(filters: Filters, current: URLSearchParams): URL
 
     return params;
 }
+
+export const toggleValue = (values: string[] = [], value: string) =>
+    values.includes(value) ? values.filter(v => v !== value) : [...values, value];
+
+const labelFor = (options: { key: string; label: string }[], key: string) =>
+    options.find(o => o.key === key)?.label ?? key;
+
+export function activeFilters(filters: Filters): { label: string; without: Partial<Filters> }[] {
+    const { genreIn = [], genreNotIn = [], formatIn = [], statusIn = [], season, year, country } = filters;
+    return [
+        ...genreIn.map(g => ({ label: g, without: { genreIn: toggleValue(genreIn, g) } })),
+        ...genreNotIn.map(g => ({ label: `Hiding ${g}`, without: { genreNotIn: toggleValue(genreNotIn, g) } })),
+        ...formatIn.map(f => ({ label: labelFor(FORMATS, f), without: { formatIn: toggleValue(formatIn, f) } })),
+        ...statusIn.map(s => ({ label: labelFor(STATUSES, s), without: { statusIn: toggleValue(statusIn, s) } })),
+        ...(season ? [{ label: labelFor(SEASONS, season), without: { season: undefined } }] : []),
+        ...(year ? [{ label: String(year), without: { year: undefined } }] : []),
+        ...(country ? [{ label: labelFor(COUNTRIES, country), without: { country: undefined } }] : []),
+    ];
+}

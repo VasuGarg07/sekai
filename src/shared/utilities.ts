@@ -1,5 +1,5 @@
 import type { User } from "firebase/auth";
-import type { AniListMedia, AnimeDetail, AnimeListItem, AnimeSpotlight, SekaiUser } from "./interfaces";
+import type { AniListMedia, AnimeDetail, AnimeListItem, SekaiUser } from "./interfaces";
 
 /** Helpers */
 export function serializeUser(user: User): SekaiUser {
@@ -60,7 +60,9 @@ function toPlainText(html: string): string {
 export function mapMediaToAnimeListItem(m: AniListMedia): AnimeListItem {
     return {
         id: m.id,
-        image: m.coverImage?.large ?? null,
+        image: m.coverImage?.extraLarge ?? m.coverImage?.large ?? null,
+        banner: m.bannerImage ?? null,
+        color: m.coverImage?.color ?? null,
         title_english: m.title?.english ?? null,
         title_romaji: m.title?.romaji ?? null,
         type: m.format ?? null,
@@ -101,19 +103,12 @@ export function mapMediaToAnimeDetail(m: AniListMedia): AnimeDetail {
             .map(e => e.node?.mediaRecommendation)
             .filter((r): r is AniListMedia => !!r)
             .map(mapMediaToAnimeListItem),
-        trailer: m.trailer ?? null,
+        trailer: m.trailer ? { ...m.trailer, id: m.trailer.id.trim() } : null,
         nextEpisode: m.nextAiringEpisode ? {
             episode: m.nextAiringEpisode.episode,
             airingAt: m.nextAiringEpisode.airingAt * 1000
         } : null,
     }
-}
-
-export function mapMediaToAnimeSpotlight(m: AniListMedia): AnimeSpotlight {
-    return {
-        ...mapMediaToAnimeListItem(m),
-        banner: m.bannerImage ?? null,
-    };
 }
 
 export function formatKey(key: string): string {

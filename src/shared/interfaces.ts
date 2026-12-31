@@ -1,6 +1,8 @@
 export interface AnimeListItem {
     id: number;
     image: string | null;
+    banner?: string | null;
+    color?: string | null;
     title_english: string | null;
     title_romaji: string | null;
     type: string | null;
@@ -16,10 +18,6 @@ export interface AnimeListItem {
     seasonYear: number | null;
     /** From AniList; not stored in the watchlist */
     isAdult?: boolean;
-}
-
-export interface AnimeSpotlight extends AnimeListItem {
-    banner: string | null;
 }
 
 export interface Filters {
@@ -60,7 +58,9 @@ export interface AnimeRelation {
         coverImage: {
             extraLarge: string | null;
             large: string | null;
+            color: string | null;
         };
+        type: string | null;
         format: string | null;
         status: string | null;
         isAdult: boolean | null;
@@ -145,6 +145,11 @@ export interface ThemeColor {
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
+export interface ToastAction {
+    label: string;
+    onClick: () => void;
+}
+
 // ----------------------------
 
 // --- API Response Types ---
@@ -160,7 +165,7 @@ export interface PagedResult {
 export interface AniListMedia {
     id: number;
     title?: { english?: string | null; romaji?: string | null } | null;
-    coverImage?: { large?: string | null; extraLarge?: string | null } | null;
+    coverImage?: { large?: string | null; extraLarge?: string | null; color?: string | null } | null;
     bannerImage?: string | null;
     format?: string | null;
     duration?: number | null;

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sekai: four looks</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&family=Fraunces:opsz,wght@9..144,400..800&family=IBM+Plex+Sans:wght@400;500;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Source+Sans+3:wght@400..700&display=swap">
+<link rel="stylesheet" href="looks.css">
+<script src="looks.js" defer></script>
+</head>
+<body data-look="cinema">
+<div class="switcher" role="group" aria-label="Look">
+  <span>Look</span>
+  <button data-look-pick="cinema">Cinema</button><button data-look-pick="daylight">Daylight</button><button data-look-pick="compact">Compact</button><button data-look-pick="magazine">Magazine</button>
+</div>
+<header class="top">
+  <a class="logo" href="#/"><img src="../public/logo_white.png" alt=""><span>Sekai</span></a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="home">Home</a><a href="#/list/airing" data-nav="airing">Top airing</a><a href="#/list/popular" data-nav="popular">Most popular</a><a href="#/list/explore" data-nav="explore">Explore</a><a href="#/watchlist" data-nav="watchlist">Watchlist</a>
+  </nav>
+  <form class="search" role="search"><input type="search" name="q" placeholder="Search anime" aria-label="Search anime"></form>
+</header>
+<div class="loading" role="status" hidden></div>
+<main id="app" tabindex="-1"><p class="message">Loading anime from AniList…</p></main>
+<div class="toast" role="status" hidden></div>
+</body>
+</html>

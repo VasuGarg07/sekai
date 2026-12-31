@@ -1,79 +1,33 @@
-import { memo } from "react";
-import { getSynopsisFallback } from "../shared/constants";
+import { Link } from "react-router";
+import { animePath } from "../shared/animePath";
 import type { AnimeListItem } from "../shared/interfaces";
+import { animeTitle, artStyle, durationLabel, formatLabel, joinFacts, NO_SYNOPSIS } from "../shared/labels";
 import { WatchlistButton } from "../ui/WatchlistButton";
-import { formatScore } from "../shared/utilities";
+import { Score } from "../ui/Score";
 
 interface QuickSearchItemProps {
     anime: AnimeListItem;
-    handleClick: (anilistId: number) => void;
+    onSelect: () => void;
 }
 
-function QuickSearchItem({ anime, handleClick }: QuickSearchItemProps) {
+export default function QuickSearchItem({ anime, onSelect }: QuickSearchItemProps) {
     return (
         <div
-            onClick={() => handleClick(anime.id)}
-            className="flex items-start space-x-3 p-3 hover:bg-zinc-700 cursor-pointer border-b border-zinc-600 last:border-b-0 transition-colors"
+            style={artStyle(anime.color)}
+            className="flex items-center rounded-xl pr-2 hover:bg-[linear-gradient(90deg,oklch(from_var(--c)_.42_.11_h),#ffffff0d)]"
         >
-            <img
-                src={anime.image ?? ""}
-                alt={anime.title_english ?? anime.title_romaji ?? "Poster"}
-                className="w-14 h-20 object-cover rounded bg-zinc-700 shrink-0"
-                loading="lazy"
-            />
-
-            <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-semibold text-accent-500 truncate">
-                    {anime.title_english ?? anime.title_romaji ?? "Untitled"}
-                </h3>
-
-                <p className="mt-1 text-xs text-zinc-400 line-clamp-2">
-                    {anime.synopsis || getSynopsisFallback(anime.id)}
-                </p>
-
-                <div className="mt-2 flex items-center justify-between">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-200">
-                        {!!anime.score && (
-                            <>
-                                <span className="bg-yellow-500 text-white rounded px-1 font-medium">
-                                    ★ {formatScore(anime.score)}
-                                </span>
-                                <span>•</span>
-                            </>
-                        )}
-                        {anime.type && (
-                            <>
-                                <span className="bg-cyan-500 text-white rounded px-1 font-medium uppercase">
-                                    {anime.type}
-                                </span>
-                                <span>•</span>
-                            </>
-                        )}
-                        {!!anime.seasonYear && (
-                            <>
-                                <span className="bg-lime-500 text-white rounded px-1 font-medium uppercase">
-                                    {anime.seasonYear}
-                                </span>
-                                <span>•</span>
-                            </>
-                        )}
-                        {!!anime.duration && (
-                            <span className="bg-purple-500 text-white rounded px-1 font-medium">
-                                {anime.duration >= 60
-                                    ? `${Math.floor(anime.duration / 60)}h ${anime.duration % 60}m`
-                                    : `${anime.duration}m`}
-                            </span>
-                        )}
-                    </div>
-
-                    <WatchlistButton
-                        anime={anime}
-                        className="text-xs px-2 py-1 bg-accent-600 hover:bg-accent-800 rounded-md text-zinc-200 flex items-center gap-1 transition-colors"
-                    />
-                </div>
-            </div>
+            <Link to={animePath(anime.id)} onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-3.5 rounded-xl p-2">
+                <img src={anime.image ?? ""} alt="" className="aspect-2/3 w-15 shrink-0 rounded-md object-cover" />
+                <span className="min-w-0 text-sm text-neutral-300">
+                    <strong className="block truncate text-base text-white">{animeTitle(anime)}</strong>
+                    <span className="block">
+                        <Score value={anime.score} />
+                        {joinFacts(formatLabel(anime.type), anime.seasonYear, durationLabel(anime.duration))}
+                    </span>
+                    <span className="line-clamp-2">{anime.synopsis || NO_SYNOPSIS}</span>
+                </span>
+            </Link>
+            <WatchlistButton anime={anime} variant="icon" className="shrink-0" />
         </div>
     );
 }
-
-export default memo(QuickSearchItem);

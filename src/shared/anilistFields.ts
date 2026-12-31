@@ -5,7 +5,8 @@
 export const MEDIA_LIST_FIELDS = /* GraphQL */ `
   id
   title { english romaji }
-  coverImage { large }
+  coverImage { large extraLarge color }
+  bannerImage
   format
   duration
   averageScore

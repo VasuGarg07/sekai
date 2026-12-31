@@ -1,171 +1,180 @@
-import { useState, useEffect, useRef } from "react";
+import { IconText } from "../../ui/IconText";
+import { WATCH_STATUS_ICONS } from "../../ui/icons";
+import { CirclePlay, Compass, LayoutGrid, Library, List, Search, Table2 } from "../../ui/svgIcons";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { statusActionClass } from "../../ui/statusActionClass";
+import { useGetWatchlist, type WatchlistFilters, type WatchlistSort, type WatchlistTab } from "../../hooks/useGetWatchlist";
+import { usePageColor } from "../../hooks/usePageColor";
+import { useWatchlistCounts } from "../../hooks/useWatchlistCounts";
+import { useWatchlistSet } from "../../hooks/useWatchlistSet";
+import { WATCH_STATUS_LABELS } from "../../shared/constants";
 import EmptyState from "../../ui/EmptyState";
 import ErrorState from "../../ui/ErrorState";
 import LoadingState from "../../ui/LoadingState";
-import ProfileBanner from "../../components/ProfileBanner";
-import { useGetWatchlist } from "../../hooks/useGetWatchlist";
-import WatchlistTile from "./WatchlistTile";
+import { toastService } from "../../ui/toastService";
+import { LoadMore } from "./LoadMore";
+import { WatchingNow } from "./WatchingNow";
+import "./Watchlist.css";
+import { WatchlistBanner } from "./WatchlistBanner";
 import WatchlistGrid from "./WatchlistGrid";
+import WatchlistRows from "./WatchlistRows";
 import WatchlistTable from "./WatchlistTable";
-import { RefreshCw, Grid3x3, LayoutList, TableIcon } from "lucide-react";
-import { useInfiniteScroll } from "../../hooks/useInfiniteScroll";
-type ViewMode = 'grid' | 'tile' | 'table';
-const VIEW_MODES: ViewMode[] = ['grid', 'tile', 'table'];
-const VIEW_MODE_KEY = 'sekai-watchlist-view';
 
-const readViewMode = (): ViewMode => {
+const VIEWS = { list: "List", grid: "Grid", table: "Table" };
+const VIEW_ICONS = { list: List, grid: LayoutGrid, table: Table2 };
+type View = keyof typeof VIEWS;
+const VIEW_KEY = "sekai-watchlist-view";
+
+const TABS = Object.entries({ all: "All", ...WATCH_STATUS_LABELS }) as [WatchlistTab, string][];
+const SORTS: Record<WatchlistSort, string> = { added: "Recently added", oldest: "Oldest first", title: "Title A to Z" };
+const WATCHING: WatchlistFilters = { tab: "watching", search: "", sort: "added" };
+const SEARCH_DELAY_MS = 350;
+
+const readView = (): View => {
     try {
-        const saved = localStorage.getItem(VIEW_MODE_KEY) as ViewMode | null;
-        return saved && VIEW_MODES.includes(saved) ? saved : 'grid';
+        const saved = localStorage.getItem(VIEW_KEY);
+        return saved === "grid" || saved === "table" ? saved : "list";
     } catch {
-        return 'grid';
+        return "list";
+    }
+};
+
+const saveView = (view: View) => {
+    try {
+        localStorage.setItem(VIEW_KEY, view);
+    } catch {
+        return;
     }
 };
 
 export default function Watchlist() {
-    const [viewMode, setViewMode] = useState<ViewMode>(readViewMode);
+    const [view, setView] = useState(readView);
+    const [tab, setTab] = useState<WatchlistTab>("all");
+    const [sort, setSort] = useState<WatchlistSort>("added");
+    const [searchInput, setSearchInput] = useState("");
+    const [search, setSearch] = useState("");
 
     useEffect(() => {
-        try {
-            localStorage.setItem(VIEW_MODE_KEY, viewMode);
-        } catch {
-            // Storage unavailable (private mode) — the choice just won't persist
+        const timer = setTimeout(() => setSearch(searchInput.trim()), SEARCH_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
+
+    const total = useWatchlistSet().size;
+    const counts = useWatchlistCounts();
+    const showsWatchingNow = view === "list" && tab === "all" && !search;
+    const list = useGetWatchlist({ tab, search, sort });
+    const watching = useGetWatchlist(WATCHING, showsWatchingNow);
+    const watchingItems = showsWatchingNow ? watching.items : [];
+
+    const hidesWatching = showsWatchingNow && watching.isSuccess;
+    const items = useMemo(
+        () => hidesWatching ? list.items.filter(anime => anime.watchStatus !== "watching") : list.items,
+        [hidesWatching, list.items],
+    );
+
+    const isLoading = list.isPending || (showsWatchingNow && watching.isLoading) || (list.isPlaceholderData && !items.length);
+    const isEmpty = !items.length && !watchingItems.length && !list.hasNextPage;
+
+    const [bannerAnime, setBannerAnime] = useState<{ banner?: string | null; color?: string | null }>();
+    const foundBanner = [...watchingItems, ...list.items].find(anime => anime.banner);
+    if (!bannerAnime && !isLoading && foundBanner) setBannerAnime(foundBanner);
+    usePageColor(bannerAnime?.color);
+
+    const refreshFailed = list.refreshFailed || watching.refreshFailed;
+    useEffect(() => {
+        if (refreshFailed) toastService.warning("Couldn't load the latest details from AniList. Showing saved info.");
+    }, [refreshFailed]);
+
+    const chooseView = (next: View) => {
+        setView(next);
+        saveView(next);
+    };
+
+    const renderResults = () => {
+        if (list.isError && !list.data) {
+            return <ErrorState title="Couldn't load your watchlist" message={list.error.message} onRetry={() => list.refetch()} />;
         }
-    }, [viewMode]);
+        if (isLoading) return <LoadingState text="Loading your watchlist…" />;
+        if (isEmpty) {
+            return search
+                ? <EmptyState title="No match" message="No show in your list matches that search." size="section" />
+                : <EmptyState message={tab === "all" ? "Your shows will appear here." : `You have no shows marked ${WATCH_STATUS_LABELS[tab]}.`} size="section" />;
+        }
 
-    const {
-        isLoading,
-        error,
-        isRefetching,
-        isFetchingNextPage,
-        hasNextPage,
-        fetchNextPage,
-        watchlistItems,
-        refresh
-    } = useGetWatchlist();
-
-    const loadMoreRef = useRef<HTMLDivElement | null>(null);
-    useInfiniteScroll(loadMoreRef, fetchNextPage, isFetchingNextPage, hasNextPage);
-
-    // Initial load only — don't replace content with spinner on background refetches
-    if (isLoading) {
         return (
-            <>
-                <ProfileBanner />
-                <LoadingState text='Loading your watchlist...' />
-            </>
+            <div aria-busy={list.isPlaceholderData} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4.5 transition-opacity aria-busy:opacity-50">
+                {watchingItems.length > 0 && (
+                    <>
+                        <h2 className="mt-2 text-xl font-bold"><IconText icon={CirclePlay}>Watching now</IconText></h2>
+                        <WatchingNow items={watchingItems} />
+                        {watching.hasNextPage && (
+                            <button type="button" onClick={() => watching.fetchNextPage()} disabled={watching.isFetching} className="btn btn-secondary justify-self-center">
+                                Show more you're watching
+                            </button>
+                        )}
+                        {items.length > 0 && <h2 className="mt-2 text-xl font-bold"><IconText icon={Library}>Everything else</IconText></h2>}
+                    </>
+                )}
+                {view === "list" && <WatchlistRows items={items} />}
+                {view === "grid" && <WatchlistGrid items={items} />}
+                {view === "table" && <WatchlistTable items={items} />}
+                {list.isFetchNextPageError
+                    ? <ErrorState title="Couldn't load more" message={list.error?.message} onRetry={() => list.fetchNextPage()} size="section" />
+                    : list.hasNextPage && <LoadMore key={`${tab} ${sort} ${search}`} onLoadMore={list.fetchNextPage} isFetching={list.isFetching} />}
+            </div>
         );
-    }
+    };
 
-    if (error) {
-        return (
-            <>
-                <ProfileBanner />
-                <ErrorState
-                    title="Couldn't load your watchlist"
-                    message={error.message}
-                    onRetry={refresh}
-                />
-            </>
-        );
-    }
-
-    if (!watchlistItems || watchlistItems.length === 0) {
-        return (
-            <>
-                <ProfileBanner />
-                <EmptyState
-                    title="Your watchlist is empty"
-                    message="Shows you add will appear here. Find something to watch and hit “Add to Watchlist”."
-                    actions={<Link to="/explore" className={statusActionClass.primary}>Explore anime</Link>}
-                />
-            </>
-        );
-    }
+    const isWatchlistEmpty = list.isSuccess && !isLoading && isEmpty && tab === "all" && !search;
 
     return (
         <>
-            <ProfileBanner />
-            <div className="px-4 sm:px-6 lg:px-8 py-4">
-                <div className="max-w-7xl mx-auto flex items-center gap-2 justify-center mb-4">
-                    <h2 className="text-xl sm:text-2xl font-bold text-white">
-                        My Watchlist
-                    </h2>
-                    <span className="grow" />
-                    <button
-                        type="button"
-                        onClick={refresh}
-                        disabled={isRefetching || isFetchingNextPage}
-                        className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        title="Refresh watchlist"
-                        aria-label="Refresh watchlist"
-                    >
-                        <RefreshCw className={`w-5 h-5 ${isRefetching ? 'animate-spin' : ''}`} />
-                    </button>
-                    <div role="group" aria-label="View" className="flex items-center gap-1 bg-zinc-800 rounded-lg p-1">
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('grid')}
-                            className={`p-2 rounded transition-colors ${viewMode === 'grid' ? 'bg-accent-700 text-white' : 'text-gray-400 hover:text-white'}`}
-                            title="Grid view"
-                            aria-label="Grid view"
-                            aria-pressed={viewMode === 'grid'}
-                        >
-                            <Grid3x3 className="w-4 h-4" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('table')}
-                            className={`p-2 rounded transition-colors ${viewMode === 'table' ? 'bg-accent-700 text-white' : 'text-gray-400 hover:text-white'}`}
-                            title="Table view"
-                            aria-label="Table view"
-                            aria-pressed={viewMode === 'table'}
-                        >
-                            <TableIcon className="w-4 h-4" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('tile')}
-                            className={`p-2 rounded transition-colors ${viewMode === 'tile' ? 'bg-accent-700 text-white' : 'text-gray-400 hover:text-white'}`}
-                            title="Tile view"
-                            aria-label="Tile view"
-                            aria-pressed={viewMode === 'tile'}
-                        >
-                            <LayoutList className="w-4 h-4" />
-                        </button>
+            <WatchlistBanner image={bannerAnime?.banner} />
+            {isWatchlistEmpty ? (
+                <EmptyState
+                    title="Your watchlist is empty"
+                    message='Shows you add will appear here. Find something to watch and choose "Add to watchlist".'
+                    actions={<Link viewTransition to="/explore" className="btn btn-primary"><Compass className="size-5" aria-hidden="true" />Explore anime</Link>}
+                />
+            ) : (
+                <section className="edge grid grid-cols-[minmax(0,1fr)] gap-5 pt-6.5 pb-16">
+                    <div className="flex flex-wrap items-center justify-between gap-3.5 lg:flex-nowrap">
+                        <div role="group" aria-label="Status" className="no-scrollbar -m-1.5 flex min-w-0 gap-1.5 overflow-x-auto p-1.5">
+                            {TABS.map(([key, label]) => (
+                                <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className="tab max-md:min-h-11">
+                                    <IconText icon={key === "all" ? Library : WATCH_STATUS_ICONS[key]}>{label} {key === "all" ? total : counts?.[key]}</IconText>
+                                </button>
+                            ))}
+                        </div>
+                        <div role="group" aria-label="View" className="segmented">
+                            {(Object.keys(VIEWS) as View[]).map(key => (
+                                <button key={key} type="button" onClick={() => chooseView(key)} aria-pressed={view === key} className="max-md:min-h-11">
+                                    <IconText icon={VIEW_ICONS[key]}>{VIEWS[key]}</IconText>
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                </div>
 
-                <div className="max-w-7xl mx-auto">
-                    {viewMode === 'grid' && (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                            {watchlistItems.map((anime) => (
-                                <WatchlistGrid key={anime.id} anime={anime} />
-                            ))}
+                    <div className="flex gap-2.5">
+                        <div className="relative min-w-0 flex-1 md:max-w-70">
+                            <Search className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-4.5 text-neutral-400" aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={searchInput}
+                                onChange={(e) => setSearchInput(e.target.value)}
+                                placeholder="Search your list"
+                                aria-label="Search your list"
+                                className="field pl-10"
+                            />
                         </div>
-                    )}
-                    {viewMode === 'tile' && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {watchlistItems.map((anime) => (
-                                <WatchlistTile key={anime.id} anime={anime} />
-                            ))}
-                        </div>
-                    )}
-                    {viewMode === 'table' && (
-                        <WatchlistTable items={watchlistItems} />
-                    )}
-                    {hasNextPage ? (
-                        <div ref={loadMoreRef} className="flex justify-center items-center gap-2 py-8">
-                            <span className="text-md text-zinc-300">Loading</span>
-                            <span className="w-6 h-6 rounded-full border-4 border-zinc-600 border-t-zinc-300 animate-spin" />
-                        </div>
-                    ) : (
-                        <div ref={loadMoreRef} />
-                    )}
-                </div>
-            </div>
+                        <select value={sort} onChange={(e) => setSort(e.target.value as WatchlistSort)} aria-label="Sort your list" className="field w-auto">
+                            {Object.entries(SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                        </select>
+                    </div>
+
+                    {renderResults()}
+                </section>
+            )}
         </>
     );
 }

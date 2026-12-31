@@ -1,32 +1,22 @@
+import type { IconType } from "../../ui/svgIcons";
 import type { ReactNode } from "react";
 
 interface SectionLayoutProps {
-    icon?: ReactNode;
+    icon: IconType;
     title: string;
-    description?: string;
+    description: string;
     children: ReactNode;
 }
 
-export const SectionLayout = ({
-    icon,
-    title,
-    description,
-    children,
-}: SectionLayoutProps) => (
-    <section>
-        <div className="flex items-center gap-3 mb-3">
-            {icon}
-            <h2 className="text-2xl font-semibold text-white">{title}</h2>
+export const SectionLayout = ({ icon: Icon, title, description, children }: SectionLayoutProps) => (
+    <section className="glass">
+        <div data-light className="lit h-full rounded-2xl p-5 sm:p-6">
+            <h2 className="flex items-center gap-2.5 text-xl font-bold">
+                <Icon className="size-5.5 text-accent-400" aria-hidden="true" />
+                {title}
+            </h2>
+            <p className="mt-1 mb-5 text-zinc-300">{description}</p>
+            {children}
         </div>
-
-        {description && (
-            <>
-                <p className="text-sm text-zinc-400 leading-relaxed">
-                    {description}
-                </p>
-                <div className="border-t border-zinc-600 my-4" />
-            </>
-        )}
-        <div>{children}</div>
     </section>
 );

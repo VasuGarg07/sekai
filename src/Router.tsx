@@ -11,23 +11,9 @@ import {
     Settings,
     Watchlist,
 } from "./lazyPages";
+import { PAGED_ROUTES } from "./pages/PagedResults/pagedRoutes";
 import Layout from "./ui/Layout";
 import LoadingState from "./ui/LoadingState";
-
-type PagedRouteConfig = {
-    path: string;
-    title: string;
-    sort: string[];
-    status?: string;
-};
-
-const PAGED_ROUTES: PagedRouteConfig[] = [
-    { path: 'recents', title: 'Recently Released', sort: ['UPDATED_AT_DESC'], status: 'RELEASING' },
-    { path: 'top-airing', title: 'Top Airing', sort: ['TRENDING_DESC'], status: 'RELEASING' },
-    { path: 'popular', title: 'Most Popular', sort: ['POPULARITY_DESC'] },
-    { path: 'favourite', title: 'Most Favourite', sort: ['FAVOURITES_DESC'] },
-    { path: 'completed', title: 'Latest Completed', sort: ['END_DATE_DESC'], status: 'FINISHED' },
-];
 
 const router = createBrowserRouter([
     {
@@ -47,7 +33,6 @@ const router = createBrowserRouter([
             { path: 'search', element: <AdvancedSearch /> },
             { path: 'anime/:id', element: <AnimeDetail /> },
             { path: 'genre/:genre', element: <GenrePage /> },
-            // key = path so every list starts fresh (page, view mode) instead of reusing one instance
             ...PAGED_ROUTES.map(({ path, ...props }) => ({
                 path,
                 element: <PagedResults key={path} {...props} />,

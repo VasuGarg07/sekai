@@ -1,4 +1,4 @@
-import { Palette } from "lucide-react";
+import { Palette } from "../../ui/svgIcons";
 import { useUpdatePreferences } from "../../hooks/useUpdatePreferences";
 import { useAppSelector } from "../../store/reduxHooks";
 import { SectionLayout } from "./SectionLayout";
@@ -19,41 +19,23 @@ export const ThemeSelector = () => {
 
     return (
         <SectionLayout
-            icon={<Palette size={24} className="text-accent-500" />}
-            title="App Theme"
-            description="Personalize your experience by selecting your preferred accent color."
+            icon={Palette}
+            title="App theme"
+            description="The colour of buttons and highlights."
         >
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-2">
                 {AVAILABLE_THEMES.map((theme) => (
-                    <div key={theme.name} className="flex flex-col items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => handleThemeChange(theme.name)}
-                            disabled={isPending}
-                            aria-label={`Select ${theme.label} theme`}
-                            className={`relative w-8 h-8 sm:w-10 sm:h-10 rounded-lg transition-all duration-200 
-                                hover:scale-105 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:ring-offset-zinc-900
-                                ${app_theme === theme.name ? "ring-2 ring-white shadow-lg scale-105" : "hover:ring-2 hover:ring-zinc-600"}`}
-                        >
-                            <div className={`absolute inset-0 rounded-lg ${theme.className}`} />
-                            {app_theme === theme.name && (
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                    <svg
-                                        className="w-4 h-4 text-white drop-shadow-md"
-                                        fill="none"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2.5"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                    >
-                                        <path d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </div>
-                            )}
-                        </button>
-                        <span className="text-xs text-zinc-400">{theme.label}</span>
-                    </div>
+                    <button
+                        key={theme.name}
+                        type="button"
+                        onClick={() => handleThemeChange(theme.name)}
+                        disabled={isPending}
+                        aria-pressed={app_theme === theme.name}
+                        className="flex min-h-11 items-center gap-2 rounded-full bg-white/10 py-1.5 pr-4 pl-2.5 font-semibold hover:bg-white/20 aria-pressed:ring-2 aria-pressed:ring-white aria-pressed:ring-inset"
+                    >
+                        <span className={`size-6 rounded-full ${theme.className}`} />
+                        {theme.label}
+                    </button>
                 ))}
             </div>
         </SectionLayout>

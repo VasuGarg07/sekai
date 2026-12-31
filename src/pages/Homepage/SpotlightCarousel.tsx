@@ -1,142 +1,124 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSwipeable } from 'react-swipeable';
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { useSwipeable } from "react-swipeable";
 import SpotlightItem from "../../components/SpotlightItem";
 import { useAnimeSpotlight } from "../../hooks/useAnimeSpotlight";
+import { usePageColor } from "../../hooks/usePageColor";
+import type { AnimeListItem } from "../../shared/interfaces";
+import { animeTitle, artStyle } from "../../shared/labels";
+import EmptyState from "../../ui/EmptyState";
+import ErrorState from "../../ui/ErrorState";
+import LoadingState from "../../ui/LoadingState";
+import "./spotlight.css";
 
-const AUTO_TRANSITION = 5000;
+const SLIDE_TIME = 5000;
+const HERO_HEIGHT = "min-h-[78vh] md:min-h-[min(86vh,790px)]";
 
-const SpotlightCarousel: React.FC = () => {
-    const {
-        data: animeSpotlights = [],
-        isLoading,
-        isError,
-        error,
-        refetch,
-    } = useAnimeSpotlight();
+export default function SpotlightCarousel() {
+    const { data: shows, isLoading, error, refetch } = useAnimeSpotlight();
 
-    const [current, setCurrent] = useState(0);
-    const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    if (shows?.length) return <Spotlight shows={shows} />;
 
-    const len = animeSpotlights.length;
+    return (
+        <div className={`bleed-top grid items-center pt-16 ${HERO_HEIGHT}`}>
+            {isLoading ? (
+                <LoadingState text="Fetching spotlight anime..." />
+            ) : error ? (
+                <ErrorState title="Couldn't load the spotlight" message={error.message} onRetry={() => refetch()} />
+            ) : (
+                <EmptyState
+                    title="Nothing to show yet"
+                    message="We couldn't find any spotlight anime. Try again later."
+                    actions={<button type="button" onClick={() => refetch()} className="btn btn-primary">Try again</button>}
+                />
+            )}
+        </div>
+    );
+}
 
-    const clearTimer = () => {
-        if (timerRef.current) {
-            clearTimeout(timerRef.current);
-            timerRef.current = null;
+function Spotlight({ shows }: { shows: AnimeListItem[] }) {
+    const [{ current, previous, way }, setSlide] = useState({ current: 0, previous: -1, way: 1 });
+    const sectionRef = useRef<HTMLElement>(null);
+    const slidesRef = useRef<HTMLDivElement>(null);
+    const stripRef = useRef<HTMLDivElement>(null);
+
+    usePageColor(shows[current].color);
+
+    const goTo = (target: number, way: number) => {
+        const index = (target + shows.length) % shows.length;
+        if (index === current) return;
+        if (slidesRef.current?.contains(document.activeElement)) {
+            (stripRef.current?.children[index] as HTMLElement).focus({ preventScroll: true });
         }
-    };
-
-    const next = useCallback(() => {
-        if (!len) return;
-        clearTimer();
-        setCurrent((prev) => (prev + 1) % len);
-    }, [len]);
-
-    const prev = useCallback(() => {
-        if (!len) return;
-        clearTimer();
-        setCurrent((prev) => (prev - 1 + len) % len);
-    }, [len]);
-
-    const goTo = (idx: number) => {
-        clearTimer();
-        setCurrent(idx);
+        setSlide({ current: index, previous: current, way });
     };
 
     useEffect(() => {
-        if (!len) return;
-        timerRef.current = setTimeout(next, AUTO_TRANSITION);
-        return clearTimer;
-    }, [current, len, next]);
+        const strip = stripRef.current;
+        const thumb = strip?.children[current] as HTMLElement;
+        if (strip) strip.scrollLeft = thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2;
 
-    const handlers = useSwipeable({
-        onSwipedLeft: next,
-        onSwipedRight: prev,
+        const nextBanner = shows[(current + 1) % shows.length].banner;
+        if (nextBanner) new Image().src = nextBanner;
+
+        if (shows.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const timer = setInterval(() => {
+            const isPaused = document.hidden || window.scrollY > 500 || sectionRef.current?.matches(":hover, :has(:focus-visible)");
+            if (!isPaused) setSlide({ current: (current + 1) % shows.length, previous: current, way: 1 });
+        }, SLIDE_TIME);
+        return () => clearInterval(timer);
+    }, [current, shows]);
+
+    const swipe = useSwipeable({
+        onSwipedLeft: () => goTo(current + 1, 1),
+        onSwipedRight: () => goTo(current - 1, -1),
+        delta: 50,
         trackMouse: true,
     });
 
-    // --- Loading state ---
-    if (isLoading) {
-        return (
-            <div className="relative w-full h-75 sm:h-100 lg:h-120 bg-neutral-900 flex items-center justify-center">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="flex items-end gap-1.5 h-7">
-                        <span className="w-2 h-2 rounded-full bg-accent-400 animate-bounce" style={{ animationDelay: "0ms" }} />
-                        <span className="w-2 h-2 rounded-full bg-accent-400 animate-bounce" style={{ animationDelay: "150ms" }} />
-                        <span className="w-2 h-2 rounded-full bg-accent-400 animate-bounce" style={{ animationDelay: "300ms" }} />
-                    </div>
-                    <p className="text-white font-semibold">Loading</p>
-                    <p className="text-white/70 text-sm">Fetching spotlight anime…</p>
-                </div>
-            </div>
-        );
-    }
-
-    // --- Error state ---
-    if (isError) {
-        return (
-            <div className="relative w-full h-75 sm:h-100 lg:h-120 bg-neutral-900 flex items-center justify-center text-center px-6">
-                <div>
-                    <p className="text-white font-semibold">Something went wrong</p>
-                    <p className="text-white/70 text-sm mt-1">
-                        {error instanceof Error ? error.message : "We couldn't load the spotlight right now."}
-                    </p>
-                    <button
-                        onClick={() => refetch?.()}
-                        className="mt-3 inline-flex items-center gap-2 bg-accent-400 hover:bg-accent-500 text-white px-4 py-2 rounded-full font-semibold shadow transition text-sm"
-                    >
-                        Retry
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
-    // --- Empty state ---
-    if (!len) {
-        return (
-            <div className="relative w-full h-75 sm:h-100 lg:h-120 bg-neutral-900/80 flex items-center justify-center text-center px-6">
-                <div>
-                    <p className="text-white font-semibold">Nothing to show (yet)</p>
-                    <p className="text-white/70 text-sm mt-1">We couldn't find any spotlight anime. Try again later.</p>
-                </div>
-            </div>
-        );
-    }
-
     return (
-        <div {...handlers} className="relative w-full h-60 sm:h-100 lg:h-120 bg-neutral-900 overflow-hidden flex items-center">
-
-            {/* Slider Wrapper */}
-            <div
-                className="flex h-full w-full transition-transform duration-500 ease-in-out"
-                style={{ transform: `translateX(-${current * 100}%)` }}
-            >
-                {animeSpotlights.map((anime, idx) => (
-                    <div key={anime.id ?? idx} className="w-full h-full shrink-0" inert={idx !== current} aria-hidden={idx !== current}>
-                        <SpotlightItem anime={anime} index={idx} />
-                    </div>
-                ))}
+        <section ref={sectionRef} aria-label="Spotlight" className="bleed-top relative grid grid-cols-[minmax(0,1fr)]">
+            <div {...swipe} className="touch-pan-y select-none [grid-area:1/1]">
+                <div
+                    ref={slidesRef}
+                    style={{ "--way": way } as CSSProperties}
+                    className={`grid grid-cols-[minmax(0,1fr)] overflow-clip perspective-[1600px] ${HERO_HEIGHT}`}
+                >
+                    {shows.map((anime, index) => (index === current || index === previous) && (
+                        <SpotlightItem
+                            key={anime.id}
+                            anime={anime}
+                            isCurrent={index === current}
+                            className={index === previous ? "slide-out" : previous >= 0 ? "slide-in" : ""}
+                        />
+                    ))}
+                </div>
             </div>
 
-            {/* Navigation Dots */}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-2 z-30">
-                {animeSpotlights.map((_, idx) => (
-                    <button
-                        key={idx}
-                        type="button"
-                        onClick={() => goTo(idx)}
-                        className={`w-3 h-3 rounded-full transition-all duration-200 ${
-                            current === idx
-                                ? "bg-accent-500 scale-110"
-                                : "bg-white/40 hover:bg-white/60"
-                        }`}
-                        aria-label={`Go to slide ${idx + 1}`}
-                    />
-                ))}
+            <div className="pointer-events-none relative -mb-9 min-w-0 self-end [grid-area:1/1] md:-mb-6.5">
+                <div
+                    ref={stripRef}
+                    role="group"
+                    aria-label="Choose a spotlight show"
+                    style={artStyle(shows[current].color)}
+                    className="edge no-scrollbar relative flex gap-3 overflow-x-auto pt-14 pb-16 motion-safe:scroll-smooth *:pointer-events-auto"
+                >
+                    {shows.map((anime, index) => (
+                        <button
+                            key={anime.id}
+                            type="button"
+                            onClick={() => goTo(index, index > current ? 1 : -1)}
+                            aria-label={animeTitle(anime)}
+                            aria-pressed={index === current}
+                            className="h-21 w-17.5 flex-none overflow-hidden rounded-lg bg-neutral-800 opacity-60 transition hover:-translate-y-1 hover:opacity-100 focus-visible:opacity-100
+                                aria-pressed:-translate-y-1.5 aria-pressed:scale-104 aria-pressed:opacity-100 aria-pressed:shadow-[0_0_0_3px_#fff,0_14px_40px_oklch(from_var(--c)_.6_.18_h/.9)]
+                                md:h-18 md:w-auto md:min-w-21 md:flex-1"
+                        >
+                            <img src={anime.image ?? undefined} alt="" draggable={false} className="size-full object-cover object-[50%_25%]" />
+                        </button>
+                    ))}
+                </div>
             </div>
-        </div>
+        </section>
     );
-};
-
-export default SpotlightCarousel;
+}

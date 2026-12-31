@@ -1,21 +1,22 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { X } from 'lucide-react';
+import { CircleCheck, CircleX, Info, TriangleAlert, X } from "./svgIcons";
 import { toastService } from './toastService';
-import type { ToastType } from '../shared/interfaces';
+import type { ToastAction, ToastType } from '../shared/interfaces';
 
 interface Toast {
     id: string;
     message: string;
     type: ToastType;
+    action?: ToastAction;
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
     const [toasts, setToasts] = useState<Toast[]>([]);
     const timeoutsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-    const addToast = useCallback((message: string, type: ToastType) => {
+    const addToast = useCallback((message: string, type: ToastType, action?: ToastAction) => {
         const id = Math.random().toString(36).substring(2, 9);
-        const newToast = { id, message, type };
+        const newToast = { id, message, type, action };
 
         setToasts((prev) => {
             const updated = [...prev, newToast];
@@ -63,7 +64,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <>
             {children}
             {toasts.length > 0 && (
-                <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none">
+                <div className="pointer-events-none fixed bottom-20 left-1/2 z-70 flex -translate-x-1/2 flex-col items-center gap-2 md:bottom-5">
                     {toasts.map((toast) => (
                         <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
                     ))}
@@ -73,30 +74,39 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     );
 }
 
-const ToastItem = ({ toast, onClose }: { toast: Toast; onClose: () => void }) => {
-    const config = {
-        success: { color: 'bg-green-500' },
-        error: { color: 'bg-red-500' },
-        warning: { color: 'bg-yellow-500' },
-        info: { color: 'bg-blue-500' },
-    } as const;
+const TONES = {
+    success: { icon: CircleCheck, color: "text-green-400" },
+    error: { icon: CircleX, color: "text-red-400" },
+    warning: { icon: TriangleAlert, color: "text-yellow-400" },
+    info: { icon: Info, color: "text-blue-400" },
+};
 
-    const { color } = config[toast.type];
+const ToastItem = ({ toast, onClose }: { toast: Toast; onClose: () => void }) => {
+    const { action, message, type } = toast;
+    const { icon: Icon, color } = TONES[type];
 
     return (
-        <div className="animate-slide-up pointer-events-auto">
-            <div className="bg-zinc-800 border border-zinc-700 rounded-full shadow-lg flex items-center gap-3 pl-4 pr-2 py-2.5 min-w-70 max-w-100">
-                <div className={`w-1.5 h-1.5 rounded-full ${color} shrink-0`} />
-                <span className="text-sm text-white flex-1 truncate">{toast.message}</span>
+        <div
+            role={type === "error" ? "alert" : "status"}
+            className="rise-in pointer-events-auto flex min-h-11 w-90 max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-xl bg-neutral-800/95 py-1 pr-1 pl-3 text-sm font-medium shadow-[inset_0_1px_#ffffff33,0_10px_28px_#000a]"
+        >
+            <Icon className={`size-4.5 shrink-0 ${color}`} aria-hidden="true" />
+            <span title={message} className="line-clamp-2 min-w-0 flex-1 leading-tight">{message}</span>
+            {action && (
                 <button
-                    onClick={onClose}
                     type="button"
-                    className="text-zinc-400 hover:text-white transition-colors shrink-0 p-1 hover:bg-zinc-800 rounded-full"
-                    aria-label="Close notification"
+                    onClick={() => {
+                        action.onClick();
+                        onClose();
+                    }}
+                    className="min-h-9 shrink-0 rounded-lg px-2.5 font-bold text-accent-300 hover:bg-white/10 max-md:min-h-11"
                 >
-                    <X className="w-4 h-4" />
+                    {action.label}
                 </button>
-            </div>
+            )}
+            <button type="button" onClick={onClose} aria-label="Close notification" className="grid size-9 shrink-0 place-items-center rounded-lg text-neutral-400 hover:bg-white/10 hover:text-white max-md:size-11">
+                <X className="size-4" />
+            </button>
         </div>
     );
 };

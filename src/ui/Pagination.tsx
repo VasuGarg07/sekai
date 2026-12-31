@@ -1,9 +1,5 @@
-import {
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "./svgIcons";
+import type { ReactNode } from "react";
 
 interface PaginationProps {
     currentPage: number;
@@ -11,91 +7,34 @@ interface PaginationProps {
     onPageChange: (page: number) => void;
 }
 
-export default function Pagination({
-    currentPage,
-    totalPages,
-    onPageChange,
-}: PaginationProps) {
+export default function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
     if (totalPages <= 1) return null;
 
-    const pages: number[] = [];
-    const startPage = Math.max(1, currentPage - 2);
-    const endPage = Math.min(totalPages, currentPage + 2);
+    const pages = [-2, -1, 0, 1, 2].map(step => currentPage + step).filter(page => page >= 1 && page <= totalPages);
 
-    for (let i = startPage; i <= endPage; i++) {
-        pages.push(i);
-    }
-
-    const btnBase =
-        "w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full bg-zinc-700 text-gray-300 hover:bg-zinc-600 transition-colors";
+    const pageButton = (page: number, label: string, content: ReactNode) => (
+        <button
+            key={label}
+            type="button"
+            onClick={() => onPageChange(page)}
+            aria-label={label}
+            aria-current={page === currentPage ? "page" : undefined}
+            className={`grid h-11.5 min-w-11.5 place-items-center rounded-xl px-2.5 text-[17px] font-bold text-white ${page === currentPage
+                ? "bg-accent-solid shadow-[0_0_26px_color-mix(in_srgb,var(--color-accent-solid)_70%,transparent),inset_0_1px_#ffffff66]"
+                : "bg-linear-to-b from-[#333] to-[#1d1d1d] shadow-[inset_0_1px_#ffffff33] hover:from-[#4a4a4a] hover:to-[#2b2b2b]"
+                }`}
+        >
+            {content}
+        </button>
+    );
 
     return (
-        <nav aria-label="Pagination" className="w-full flex items-center justify-center gap-2 mt-6">
-            {/* First */}
-            {currentPage > 2 && (
-                <button
-                    type="button"
-                    onClick={() => onPageChange(1)}
-                    aria-label="First page"
-                    className={btnBase}
-                >
-                    <ChevronsLeft className="w-4 h-4" />
-                </button>
-            )}
-
-            {/* Prev */}
-            {currentPage > 1 && (
-                <button
-                    type="button"
-                    onClick={() => onPageChange(currentPage - 1)}
-                    aria-label="Previous page"
-                    className={btnBase}
-                >
-                    <ChevronLeft className="w-4 h-4" />
-                </button>
-            )}
-
-            {/* Page numbers */}
-            {pages.map((p) => (
-                <button
-                    key={p}
-                    type="button"
-                    onClick={() => onPageChange(p)}
-                    aria-label={`Page ${p}`}
-                    aria-current={currentPage === p ? "page" : undefined}
-                    className={`w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-sm font-medium transition-colors ${
-                        currentPage === p
-                            ? "bg-accent-500 text-white"
-                            : "bg-zinc-700 text-gray-200 hover:bg-zinc-600"
-                    }`}
-                >
-                    {p}
-                </button>
-            ))}
-
-            {/* Next */}
-            {currentPage < totalPages && (
-                <button
-                    type="button"
-                    onClick={() => onPageChange(currentPage + 1)}
-                    aria-label="Next page"
-                    className={btnBase}
-                >
-                    <ChevronRight className="w-4 h-4" />
-                </button>
-            )}
-
-            {/* Last */}
-            {currentPage < totalPages - 1 && (
-                <button
-                    type="button"
-                    onClick={() => onPageChange(totalPages)}
-                    aria-label="Last page"
-                    className={btnBase}
-                >
-                    <ChevronsRight className="w-4 h-4" />
-                </button>
-            )}
+        <nav aria-label="Pages" className="mt-11 flex flex-wrap justify-center gap-2">
+            {currentPage > 2 && pageButton(1, "First page", <ChevronsLeft className="size-5" />)}
+            {currentPage > 1 && pageButton(currentPage - 1, "Previous page", <ChevronLeft className="size-5" />)}
+            {pages.map(page => pageButton(page, `Page ${page}`, page))}
+            {currentPage < totalPages && pageButton(currentPage + 1, "Next page", <ChevronRight className="size-5" />)}
+            {currentPage < totalPages - 1 && pageButton(totalPages, "Last page", <ChevronsRight className="size-5" />)}
         </nav>
     );
 }

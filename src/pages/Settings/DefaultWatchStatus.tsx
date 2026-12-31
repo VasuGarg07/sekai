@@ -1,4 +1,6 @@
-import { Eye } from "lucide-react";
+import { IconText } from "../../ui/IconText";
+import { WATCH_STATUS_ICONS } from "../../ui/icons";
+import { Eye } from "../../ui/svgIcons";
 import { useUpdatePreferences } from "../../hooks/useUpdatePreferences";
 import { useAppSelector } from "../../store/reduxHooks";
 import type { WatchStatus } from "../../shared/interfaces";
@@ -24,11 +26,11 @@ export const DefaultWatchStatus = () => {
 
     return (
         <SectionLayout
-            icon={<Eye size={24} className="text-accent-500" />}
-            title="Default Watch Status"
-            description="Choose the default status for new items you add to your watchlist."
+            icon={Eye}
+            title="Default watch status"
+            description="The status a show gets when you add it to your watchlist."
         >
-            <div className="flex flex-wrap gap-2 mt-2">
+            <div className="flex flex-wrap gap-2">
                 {WATCH_STATUS_OPTIONS.map((option) => (
                     <button
                         key={option.value}
@@ -36,13 +38,9 @@ export const DefaultWatchStatus = () => {
                         disabled={isPending}
                         aria-pressed={currentStatus === option.value}
                         onClick={() => handleChange(option)}
-                        className={`px-4 py-2 text-sm font-medium rounded-md border transition-all
-                            ${currentStatus === option.value
-                                ? "bg-accent-500 text-white border-transparent"
-                                : "bg-zinc-800 text-zinc-300 border-zinc-700 hover:border-zinc-500 hover:text-white"
-                            }`}
+                        className="pill min-h-11 px-4"
                     >
-                        {option.label}
+                        <IconText icon={WATCH_STATUS_ICONS[option.value]}>{option.label}</IconText>
                     </button>
                 ))}
             </div>

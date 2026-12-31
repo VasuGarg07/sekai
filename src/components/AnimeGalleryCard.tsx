@@ -1,100 +1,48 @@
-import { memo, useEffect, useRef, useState } from "react";
-import AnimePreviewCard from "./AnimePreviewCard";
+import { memo, type ReactNode } from "react";
+import { Link, useMatch, useViewTransitionState } from "react-router";
+import { animePath } from "../shared/animePath";
 import type { AnimeListItem } from "../shared/interfaces";
-import { Link } from "react-router";
-import { animePath } from "../hooks/useAnimeNavigation";
-import AnimeMeta from "./AnimeMeta";
+import { animeTitle, formatLabel, joinFacts, statusLabel } from "../shared/labels";
+import { RankBadge } from "../ui/RankBadge";
+import { WatchlistButton } from "../ui/WatchlistButton";
+import AnimePreviewCard from "./AnimePreviewCard";
+import { Score } from "../ui/Score";
 
 interface AnimeGalleryCardProps {
     anime: AnimeListItem;
+    rank?: number;
+    children?: ReactNode;
 }
 
-function AnimeGalleryCard({ anime }: AnimeGalleryCardProps) {
-    const [isHovered, setIsHovered] = useState(false);
-    const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const previewRef = useRef<HTMLDivElement | null>(null);
-
-    const handleMouseEnter = () => {
-        hoverTimeout.current = setTimeout(() => {
-            setIsHovered(true);
-        }, 400);
-    };
-
-    const handleMouseLeave = () => {
-        if (hoverTimeout.current) {
-            clearTimeout(hoverTimeout.current);
-            hoverTimeout.current = null;
-        }
-        setIsHovered(false);
-    };
-
-    // Reposition after render to prevent clipping at viewport edges
-    useEffect(() => {
-        if (isHovered && previewRef.current) {
-            const rect = previewRef.current.getBoundingClientRect();
-            const { innerWidth, innerHeight } = window;
-
-            if (rect.right > innerWidth) {
-                previewRef.current.style.left = "auto";
-                previewRef.current.style.right = "50%";
-            }
-            if (rect.bottom > innerHeight) {
-                previewRef.current.style.top = "auto";
-                previewRef.current.style.bottom = "50%";
-            }
-        }
-    }, [isHovered]);
+function AnimeGalleryCard({ anime, rank, children }: AnimeGalleryCardProps) {
+    const path = animePath(anime.id);
+    const isOpening = useViewTransitionState(path);
+    const isOnDetailsPage = useMatch("/anime/:id");
 
     return (
-        <div
-            className="relative"
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            // Keyboard users get the same preview (with its watchlist button) when they tab in
-            onFocus={() => setIsHovered(true)}
-            onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node)) handleMouseLeave();
-            }}
-        >
-            {anime.image && (
-                // Same destination as the title link below, so it's skipped by Tab and screen readers
-                <Link
-                    to={animePath(anime.id)}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className="block aspect-4/5 relative shadow-md"
-                >
-                    <img
-                        src={anime.image}
-                        alt=""
-                        className="w-full h-full object-cover rounded-md transition-all duration-300 hover:blur-xs hover:brightness-90"
-                        loading="lazy"
-                    />
+        <AnimePreviewCard anime={anime} className="tip-in relative min-w-0 hover:z-1 focus-within:z-1">
+            <Link
+                viewTransition
+                to={path}
+                tabIndex={-1}
+                aria-hidden="true"
+                data-light
+                className={`poster tilt ${isOpening && !isOnDetailsPage ? "vt-poster" : ""}`}
+            >
+                {anime.image && <img src={anime.image} alt="" loading="lazy" />}
+            </Link>
+            <RankBadge rank={rank} />
+            <WatchlistButton anime={anime} variant="icon" className="absolute top-2 right-2" />
+            <h3 title={animeTitle(anime)} className="mt-2.5 truncate leading-snug font-bold text-white">
+                <Link viewTransition to={path} className="hover:text-accent-400 focus-visible:-outline-offset-3">
+                    {animeTitle(anime)}
                 </Link>
-            )}
-
-            {/* Preview card — outside the clickable image div so WatchlistButton clicks
-                don't trigger navigation, positioned to overlap like the original */}
-            {isHovered && (
-                <div
-                    ref={previewRef}
-                    className="absolute z-50 w-auto max-w-xs min-w-64"
-                    style={{ top: "50%", left: "50%" }}
-                >
-                    <AnimePreviewCard anime={anime} />
-                </div>
-            )}
-
-            <div className="py-2">
-                <h3 className="font-semibold text-white mb-1 line-clamp-1 text-sm leading-tight">
-                    <Link to={animePath(anime.id)} className="hover:text-accent-400 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">
-                        {anime.title_english ?? anime.title_romaji}
-                    </Link>
-                </h3>
-
-                <AnimeMeta anime={anime} className="text-xs text-gray-400 flex flex-wrap gap-2" starClassName="w-3 h-3 text-yellow-500" />
-            </div>
-        </div>
+            </h3>
+            <p className="mt-0.5 truncate text-sm text-[#b3b3b3]">
+                <Score value={anime.score} />{joinFacts(formatLabel(anime.type), statusLabel(anime.status))}
+            </p>
+            {children}
+        </AnimePreviewCard>
     );
 }
 
